@@ -8,6 +8,7 @@ import MemberSwapList from "./components/MemberSwapList.vue";
 import PokemonPicker from "./components/PokemonPicker.vue";
 import SlotPlanView from "./components/SlotPlanView.vue";
 import EntryBar, { type EntryStats } from "./components/EntryBar.vue";
+import SturdyTypes from "./components/SturdyTypes.vue";
 import WeaknessTable from "./components/WeaknessTable.vue";
 
 const pokedex = shallowRef<Pokemon[]>([]);
@@ -115,33 +116,45 @@ function undo() {
     </p>
     <p v-else-if="!ready" class="text-sm text-zinc-400">도감을 불러오는 중…</p>
 
-    <main v-else class="grid gap-8 lg:grid-cols-2">
-      <div class="space-y-6">
-        <PokemonPicker :all="pokedex" :team-ids="teamIds" @pick="add" @info="shown = $event" />
+    <main v-else class="space-y-8">
+      <p v-if="analyzeError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
+        분석하지 못했어요: {{ analyzeError }}
+      </p>
+
+      <div
+        v-if="teamIds.length && analysis"
+        class="grid gap-6 transition-opacity lg:grid-cols-[minmax(0,1fr)_18rem]"
+        :class="analyzing ? 'opacity-50' : ''"
+        :aria-busy="analyzing"
+      >
+        <WeaknessTable :weaknesses="analysis.weaknesses" :weak-spots="analysis.weak_spots" :score="analysis.score" />
+        <SturdyTypes :weaknesses="analysis.weaknesses" />
       </div>
 
-      <div class="space-y-6 transition-opacity" :class="analyzing ? 'opacity-50' : ''" :aria-busy="analyzing">
-        <p v-if="analyzeError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
-          분석하지 못했어요: {{ analyzeError }}
-        </p>
-        <div
-          v-if="!teamIds.length"
-          class="rounded-2xl border-2 border-dashed border-zinc-200 p-8 text-center text-sm leading-relaxed text-zinc-400 dark:border-zinc-800"
-        >
-          왼쪽에서 포켓몬을 골라 팀을 만들면<br />공격 타입별 약점과 추천이 여기 나와요.
+      <div class="grid gap-8 lg:grid-cols-2">
+        <div class="space-y-6">
+          <PokemonPicker :all="pokedex" :team-ids="teamIds" @pick="add" @info="shown = $event" />
         </div>
-        <template v-else-if="analysis">
-          <WeaknessTable :weaknesses="analysis.weaknesses" :weak-spots="analysis.weak_spots" :score="analysis.score" />
-          <SlotPlanView v-if="analysis.plan" :plan="analysis.plan" :team-ids="teamIds" @pick="add" @info="shown = $event" />
-          <MemberSwapList
-            v-else
-            :members="analysis.member_swaps ?? []"
-            :spot-count="analysis.weak_spots.length"
-            :team-size="teamIds.length"
-            @swap="swap"
-            @info="shown = $event"
-          />
-        </template>
+
+        <div class="space-y-6 transition-opacity" :class="analyzing ? 'opacity-50' : ''" :aria-busy="analyzing">
+          <div
+            v-if="!teamIds.length"
+            class="rounded-2xl border-2 border-dashed border-zinc-200 p-8 text-center text-sm leading-relaxed text-zinc-400 dark:border-zinc-800"
+          >
+            왼쪽에서 포켓몬을 골라 팀을 만들면<br />공격 타입별 약점과 추천이 나와요.
+          </div>
+          <template v-else-if="analysis">
+            <SlotPlanView v-if="analysis.plan" :plan="analysis.plan" :team-ids="teamIds" @pick="add" @info="shown = $event" />
+            <MemberSwapList
+              v-else
+              :members="analysis.member_swaps ?? []"
+              :spot-count="analysis.weak_spots.length"
+              :team-size="teamIds.length"
+              @swap="swap"
+              @info="shown = $event"
+            />
+          </template>
+        </div>
       </div>
     </main>
 

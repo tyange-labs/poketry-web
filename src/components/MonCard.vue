@@ -9,7 +9,7 @@ defineEmits<{ pick: []; info: [] }>();
 
 <template>
   <div
-    class="group relative flex items-center gap-2 rounded-xl border border-zinc-200 bg-white p-1.5 pr-2 dark:border-zinc-800 dark:bg-zinc-900"
+    class="group relative flex h-full min-h-[4.25rem] items-center gap-2 rounded-xl border border-zinc-200 bg-white p-1.5 pr-2 dark:border-zinc-800 dark:bg-zinc-900"
     :class="disabled ? 'opacity-40' : ''"
   >
     <button
@@ -22,7 +22,7 @@ defineEmits<{ pick: []; info: [] }>();
       <PokeSprite :pokemon="pokemon" :size="48" />
       <span class="min-w-0">
         <span class="line-clamp-2 text-sm leading-tight font-medium break-all" :title="pokemon.name">{{ pokemon.name }}</span>
-        <span class="mt-0.5 flex flex-wrap gap-1">
+        <span class="mt-0.5 flex flex-nowrap gap-x-2">
           <TypeBadge v-for="t in pokemon.types" :key="t" :type="t" small />
         </span>
       </span>
