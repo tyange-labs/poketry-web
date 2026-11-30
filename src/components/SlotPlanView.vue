@@ -1,10 +1,22 @@
 <script setup lang="ts">
+import { reactive, watch } from "vue";
 import type { Pokemon, SlotPlan } from "../api";
 import MonCard from "./MonCard.vue";
 import TypeBadge from "./TypeBadge.vue";
 
-defineProps<{ plan: SlotPlan; teamIds: number[] }>();
+const props = defineProps<{ plan: SlotPlan; teamIds: number[] }>();
 defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon] }>();
+
+const FIRST_PICKS = 6;
+const open = reactive(new Set<number>());
+watch(
+  () => props.plan,
+  () => open.clear(),
+);
+function toggle(i: number) {
+  if (open.has(i)) open.delete(i);
+  else open.add(i);
+}
 </script>
 
 <template>
@@ -35,7 +47,7 @@ defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon] }>();
           <template v-else-if="!slot.covers.length">구멍은 그대로지만 전체 내성을 높여요.</template>
         </p>
         <ul class="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-          <li v-for="p in slot.picks" :key="p.id">
+          <li v-for="p in open.has(i) ? slot.picks : slot.picks.slice(0, FIRST_PICKS)" :key="p.id">
             <MonCard
               :pokemon="p"
               :disabled="teamIds.includes(p.id)"
@@ -45,6 +57,14 @@ defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon] }>();
             />
           </li>
         </ul>
+        <button
+          v-if="slot.picks.length > FIRST_PICKS"
+          type="button"
+          class="mt-1.5 w-full rounded-xl py-1.5 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          @click="toggle(i)"
+        >
+          {{ open.has(i) ? "접기" : `같은 타입 ${slot.picks.length - FIRST_PICKS}마리 더 보기` }}
+        </button>
       </li>
     </ol>
     <p class="mt-2 text-xs text-zinc-400">같은 타입 조합 안에서는 잡기 쉬운(포획률 높은) 순서예요.</p>

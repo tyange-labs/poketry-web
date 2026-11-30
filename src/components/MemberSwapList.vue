@@ -1,10 +1,28 @@
 <script setup lang="ts">
+import { reactive, watch } from "vue";
 import type { MemberSwaps, Pokemon } from "../api";
 import PokeSprite from "./PokeSprite.vue";
 import TypeBadge from "./TypeBadge.vue";
 
-defineProps<{ members: MemberSwaps[]; spotCount: number; teamSize: number }>();
+const props = defineProps<{ members: MemberSwaps[]; spotCount: number; teamSize: number }>();
 defineEmits<{ swap: [out: number, incoming: number]; info: [pokemon: Pokemon] }>();
+
+const FIRST_OPTIONS = 3;
+const FIRST_POKEMON = 4;
+const openMembers = reactive(new Set<number>());
+const openOptions = reactive(new Set<string>());
+watch(
+  () => props.members,
+  () => {
+    openMembers.clear();
+    openOptions.clear();
+  },
+);
+
+function toggle<T>(set: Set<T>, key: T) {
+  if (set.has(key)) set.delete(key);
+  else set.add(key);
+}
 </script>
 
 <template>
@@ -29,38 +47,67 @@ defineEmits<{ swap: [out: number, incoming: number]; info: [pokemon: Pokemon] }>
           <PokeSprite :pokemon="m.remove" :size="44" />
           <span class="text-sm">
             <span class="font-semibold">{{ m.remove.name }}</span>을(를) 빼면
-            <span class="text-zinc-500">구멍 {{ spotCount }} → 최소 {{ m.swaps[0]?.spot_count }}</span>
+            <span class="text-zinc-500">구멍 {{ spotCount }} → 최소 {{ m.options[0]?.spot_count }}</span>
           </span>
         </button>
-        <ul class="mt-2 space-y-1">
-          <li v-for="s in m.swaps" :key="s.add.id">
-            <button
-              type="button"
-              class="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              :title="`${m.remove.name} 대신 ${s.add.name} 넣기`"
-              @click="$emit('swap', m.remove.id, s.add.id)"
-            >
-              <PokeSprite :pokemon="s.add" :size="40" />
-              <span class="min-w-0 flex-1">
-                <span class="flex flex-wrap items-center gap-1">
-                  <span class="mr-0.5 text-sm font-medium">{{ s.add.name }}</span>
-                  <TypeBadge v-for="t in s.add.types" :key="t" :type="t" small />
-                </span>
-                <span class="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-zinc-400">
-                  메움
-                  <TypeBadge v-for="t in s.fills" :key="t" :type="t" small />
-                  <template v-if="s.opens.length">
-                    <span class="ml-1 text-red-500">새 구멍</span>
-                    <TypeBadge v-for="t in s.opens" :key="t" :type="t" small />
-                  </template>
-                </span>
-              </span>
-              <span class="shrink-0 text-right text-xs text-zinc-400 tabular-nums">
-                구멍 {{ s.spot_count }}<br />점수 {{ s.score }}
-              </span>
-            </button>
+
+        <ul class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
+          <li
+            v-for="o in openMembers.has(m.remove.id) ? m.options : m.options.slice(0, FIRST_OPTIONS)"
+            :key="o.types.join('/')"
+            class="py-2"
+          >
+            <div class="flex flex-wrap items-center gap-1 text-xs">
+              <TypeBadge v-for="t in o.types" :key="t" :type="t" />
+              <span class="ml-1 text-zinc-500 tabular-nums">구멍 {{ o.spot_count }} · 점수 {{ o.score }}</span>
+            </div>
+            <div class="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-zinc-400">
+              메움
+              <TypeBadge v-for="t in o.fills" :key="t" :type="t" small />
+              <template v-if="o.opens.length">
+                <span class="ml-1 text-red-500">새 구멍</span>
+                <TypeBadge v-for="t in o.opens" :key="t" :type="t" small />
+              </template>
+            </div>
+            <ul class="mt-1.5 flex flex-wrap gap-1">
+              <li
+                v-for="p in openOptions.has(`${m.remove.id}:${o.types.join('/')}`) ? o.pokemon : o.pokemon.slice(0, FIRST_POKEMON)"
+                :key="p.id"
+              >
+                <button
+                  type="button"
+                  class="flex items-center gap-1 rounded-xl border border-zinc-200 py-0.5 pr-2.5 pl-0.5 text-sm hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
+                  :title="`${m.remove.name} 대신 ${p.name} 넣기`"
+                  @click="$emit('swap', m.remove.id, p.id)"
+                >
+                  <PokeSprite :pokemon="p" :size="36" />
+                  {{ p.name }}
+                </button>
+              </li>
+              <li v-if="o.pokemon.length > FIRST_POKEMON">
+                <button
+                  type="button"
+                  class="h-full rounded-xl px-2 py-2 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  @click="toggle(openOptions, `${m.remove.id}:${o.types.join('/')}`)"
+                >
+                  {{
+                    openOptions.has(`${m.remove.id}:${o.types.join("/")}`)
+                      ? "접기"
+                      : `외 ${o.pokemon.length - FIRST_POKEMON}마리`
+                  }}
+                </button>
+              </li>
+            </ul>
           </li>
         </ul>
+        <button
+          v-if="m.options.length > FIRST_OPTIONS"
+          type="button"
+          class="mt-1 w-full rounded-xl py-1.5 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          @click="toggle(openMembers, m.remove.id)"
+        >
+          {{ openMembers.has(m.remove.id) ? "접기" : `다른 타입 조합 ${m.options.length - FIRST_OPTIONS}개 더 보기` }}
+        </button>
       </li>
     </ol>
     <p v-if="members.length && members.length < teamSize" class="mt-2 text-xs text-zinc-400">
