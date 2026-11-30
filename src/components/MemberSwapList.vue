@@ -29,13 +29,13 @@ function toggle<T>(set: Set<T>, key: T) {
   <section>
     <div class="mb-2 flex items-baseline justify-between gap-2">
       <h2 class="text-sm font-semibold text-zinc-500">한 마리 바꾸기 추천</h2>
-      <span class="text-xs text-zinc-400">지금 구멍 {{ spotCount }}개</span>
+      <span class="text-xs text-zinc-400">지금 약점 {{ spotCount }}개</span>
     </div>
     <p
       v-if="!members.length"
       class="rounded-2xl border border-zinc-200 bg-white p-4 text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900"
     >
-      {{ spotCount ? "한 마리만 바꿔서는 구멍이 줄지 않아요." : "구멍이 없는 팀이에요." }}
+      {{ spotCount ? "한 마리만 바꿔서는 약점이 줄지 않아요." : "약점이 없는 엔트리예요." }}
     </p>
     <ol class="space-y-3">
       <li
@@ -47,7 +47,7 @@ function toggle<T>(set: Set<T>, key: T) {
           <PokeSprite :pokemon="m.remove" :size="44" />
           <span class="text-sm">
             <span class="font-semibold">{{ m.remove.name }}</span>을(를) 빼면
-            <span class="text-zinc-500">구멍 {{ spotCount }} → 최소 {{ m.options[0]?.spot_count }}</span>
+            <span class="text-zinc-500">약점 {{ spotCount }} → 최소 {{ m.options[0]?.spot_count }}</span>
           </span>
         </button>
 
@@ -59,13 +59,13 @@ function toggle<T>(set: Set<T>, key: T) {
           >
             <div class="flex flex-wrap items-center gap-1 text-xs">
               <TypeBadge v-for="t in o.types" :key="t" :type="t" />
-              <span class="ml-1 text-zinc-500 tabular-nums">구멍 {{ o.spot_count }} · 점수 {{ o.score }}</span>
+              <span class="ml-1 text-zinc-500 tabular-nums">약점 {{ o.spot_count }}개 · 점수 {{ o.score }}</span>
             </div>
             <div class="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-zinc-400">
-              메움
+              보완
               <TypeBadge v-for="t in o.fills" :key="t" :type="t" small />
               <template v-if="o.opens.length">
-                <span class="ml-1 text-red-500">새 구멍</span>
+                <span class="ml-1 text-red-500">새 약점</span>
                 <TypeBadge v-for="t in o.opens" :key="t" :type="t" small />
               </template>
             </div>
@@ -80,6 +80,7 @@ function toggle<T>(set: Set<T>, key: T) {
                   :title="`${m.remove.name} 대신 ${p.name} 넣기`"
                   @click="$emit('swap', m.remove.id, p.id)"
                 >
+                  <span class="pl-1.5 text-xs text-zinc-400">{{ m.remove.name }} →</span>
                   <PokeSprite :pokemon="p" :size="36" />
                   {{ p.name }}
                 </button>
@@ -111,7 +112,7 @@ function toggle<T>(set: Set<T>, key: T) {
       </li>
     </ol>
     <p v-if="members.length && members.length < teamSize" class="mt-2 text-xs text-zinc-400">
-      다른 팀원은 바꿔도 구멍이 줄지 않아요.
+      다른 팀원은 바꿔도 약점이 줄지 않아요.
     </p>
   </section>
 </template>

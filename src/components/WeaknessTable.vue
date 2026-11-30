@@ -36,8 +36,8 @@ const max = computed(() => Math.max(1, ...props.weaknesses.flatMap((w) => [w.wea
       </li>
     </ul>
     <p class="mt-2 text-xs leading-relaxed text-zinc-400">
-      왼쪽 빨강은 약점, 오른쪽 초록은 내성이에요. 2배는 1, 4배는 2, 0.5배는 1, 0.25배는 2, 무효는 3으로 셉니다.
-      약점이 내성보다 큰 타입(<span class="text-red-500">붉은 줄</span>)이 구멍이에요.
+      왼쪽 빨강은 그 타입에 약한 정도, 오른쪽 초록은 견디는 정도예요. 2배는 1, 4배는 2, 0.5배는 1, 0.25배는 2, 무효는 3으로 셉니다.
+      빨강이 초록보다 큰 타입(<span class="text-red-500">붉은 줄</span>)이 엔트리의 약점이에요.
     </p>
   </section>
 </template>

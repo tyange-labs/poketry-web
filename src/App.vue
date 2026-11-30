@@ -7,7 +7,7 @@ import EvolutionDialog from "./components/EvolutionDialog.vue";
 import MemberSwapList from "./components/MemberSwapList.vue";
 import PokemonPicker from "./components/PokemonPicker.vue";
 import SlotPlanView from "./components/SlotPlanView.vue";
-import TeamSlots from "./components/TeamSlots.vue";
+import EntryBar, { type EntryStats } from "./components/EntryBar.vue";
 import WeaknessTable from "./components/WeaknessTable.vue";
 
 const pokedex = shallowRef<Pokemon[]>([]);
@@ -20,6 +20,9 @@ const analysis = shallowRef<Analysis | null>(null);
 const analyzing = ref(false);
 const analyzeError = ref<string | null>(null);
 const shown = ref<Pokemon | null>(null);
+const undoStack = ref<number[][]>([]);
+const previous = shallowRef<EntryStats | null>(null);
+const changedId = ref<number | null>(null);
 
 const byId = computed(() => new Map(pokedex.value.map((p) => [p.id, p])));
 const formsBySpecies = computed(() => {
@@ -30,6 +33,9 @@ const formsBySpecies = computed(() => {
 const team = computed(() => teamIds.value.map((id) => byId.value.get(id)).filter((p): p is Pokemon => !!p));
 const full = computed(() => teamIds.value.length >= MAX_TEAM);
 const shownChain = computed(() => (shown.value ? chainOf(chains.value, shown.value.species_id) : undefined));
+const stats = computed<EntryStats | null>(() =>
+  analysis.value && teamIds.value.length ? { weakSpots: analysis.value.weak_spots, score: analysis.value.score } : null,
+);
 
 onMounted(async () => {
   try {
@@ -65,22 +71,43 @@ watch(teamIds, async (ids) => {
   }
 });
 
+function change(next: number[], changed: number | null) {
+  if (next.join() === teamIds.value.join()) return;
+  undoStack.value = [...undoStack.value.slice(-19), teamIds.value];
+  previous.value = stats.value;
+  changedId.value = changed;
+  teamIds.value = next;
+}
 function add(id: number) {
-  teamIds.value = addMember(teamIds.value, id);
+  change(addMember(teamIds.value, id), id);
 }
 function remove(id: number) {
-  teamIds.value = teamIds.value.filter((x) => x !== id);
+  change(
+    teamIds.value.filter((x) => x !== id),
+    null,
+  );
 }
 function swap(out: number, incoming: number) {
-  teamIds.value = replaceMember(teamIds.value, out, incoming);
+  change(replaceMember(teamIds.value, out, incoming), incoming);
+}
+function clear() {
+  change([], null);
+}
+function undo() {
+  const last = undoStack.value.at(-1);
+  if (!last) return;
+  undoStack.value = undoStack.value.slice(0, -1);
+  previous.value = stats.value;
+  changedId.value = null;
+  teamIds.value = last;
 }
 </script>
 
 <template>
-  <div class="mx-auto max-w-6xl px-4 pt-6 pb-12">
+  <div class="mx-auto max-w-6xl px-4 pt-6 pb-48">
     <header class="mb-6">
       <h1 class="text-2xl font-bold tracking-tight">poketry</h1>
-      <p class="mt-1 text-sm text-zinc-500">포켓몬 레전드 Z-A 엔트리의 타입 구멍을 찾고, 메울 포켓몬을 추천해요.</p>
+      <p class="mt-1 text-sm text-zinc-500">포켓몬 레전드 Z-A 엔트리의 타입 약점을 찾고, 보완할 포켓몬을 추천해요.</p>
     </header>
 
     <p v-if="loadError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
@@ -90,7 +117,6 @@ function swap(out: number, incoming: number) {
 
     <main v-else class="grid gap-8 lg:grid-cols-2">
       <div class="space-y-6">
-        <TeamSlots :team="team" @remove="remove" @info="shown = $event" @clear="teamIds = []" />
         <PokemonPicker :all="pokedex" :team-ids="teamIds" @pick="add" @info="shown = $event" />
       </div>
 
@@ -123,6 +149,20 @@ function swap(out: number, incoming: number) {
       비공식 팬 도구예요. 포켓몬 이미지는 <a class="underline" href="https://github.com/PokeAPI/sprites">PokeAPI/sprites</a>에서 가져오며,
       Pokémon © Nintendo · Creatures · GAME FREAK.
     </footer>
+
+    <EntryBar
+      v-if="ready"
+      :team="team"
+      :stats="stats"
+      :previous="previous"
+      :changed-id="changedId"
+      :analyzing="analyzing"
+      :can-undo="undoStack.length > 0"
+      @remove="remove"
+      @info="shown = $event"
+      @undo="undo"
+      @clear="clear"
+    />
 
     <EvolutionDialog
       v-if="shown"

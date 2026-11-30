@@ -1,6 +1,6 @@
 # poketry-web
 
-포켓몬 레전드 Z-A 엔트리의 타입 구멍을 찾고 메울 포켓몬을 추천하는 화면. https://poketry.tyange.com
+포켓몬 레전드 Z-A 엔트리의 타입 약점을 찾고 보완할 포켓몬을 추천하는 화면. https://poketry.tyange.com
 
 분석은 [tyange-cms-api](https://github.com/tyange-labs/tyange-cms-api)의 poketry API가 한다
 (`GET /poketry/pokedex`, `GET /poketry/evolutions`, `POST /poketry/analyze`). 이 저장소는 정적 화면만 있다.
