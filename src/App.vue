@@ -4,7 +4,7 @@ import { analyze, fetchEvolutions, fetchPokedex, type Analysis, type EvolutionNo
 import { chainOf } from "./evolution";
 import { addMember, MAX_TEAM, parseTeam, replaceMember, teamSearch } from "./team";
 import EvolutionDialog from "./components/EvolutionDialog.vue";
-import FixList from "./components/FixList.vue";
+import MemberSwapList from "./components/MemberSwapList.vue";
 import PokemonPicker from "./components/PokemonPicker.vue";
 import SlotPlanView from "./components/SlotPlanView.vue";
 import TeamSlots from "./components/TeamSlots.vue";
@@ -107,11 +107,11 @@ function swap(out: number, incoming: number) {
         <template v-else-if="analysis">
           <WeaknessTable :weaknesses="analysis.weaknesses" :weak-spots="analysis.weak_spots" :score="analysis.score" />
           <SlotPlanView v-if="analysis.plan" :plan="analysis.plan" :team-ids="teamIds" @pick="add" @info="shown = $event" />
-          <FixList
+          <MemberSwapList
             v-else
-            :fixes="analysis.fixes"
+            :members="analysis.member_swaps ?? []"
             :spot-count="analysis.weak_spots.length"
-            :team-ids="teamIds"
+            :team-size="teamIds.length"
             @swap="swap"
             @info="shown = $event"
           />

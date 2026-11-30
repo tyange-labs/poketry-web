@@ -32,16 +32,17 @@ export interface SlotPlan {
   score: number;
 }
 
-export interface SwapItem {
-  remove: Pokemon;
+export interface MemberSwap {
   add: Pokemon;
   spot_count: number;
   score: number;
+  fills: string[];
+  opens: string[];
 }
 
-export interface FixItem {
-  weak_type: string;
-  swaps: SwapItem[];
+export interface MemberSwaps {
+  remove: Pokemon;
+  swaps: MemberSwap[];
 }
 
 export interface Analysis {
@@ -50,7 +51,7 @@ export interface Analysis {
   weak_spots: string[];
   score: number;
   plan?: SlotPlan | null;
-  fixes: FixItem[];
+  member_swaps?: MemberSwaps[];
 }
 
 interface Envelope<T> {
@@ -82,7 +83,7 @@ export function analyze(ids: number[], signal?: AbortSignal): Promise<Analysis> 
   return request<Analysis>("/poketry/analyze", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ids, limit: 12 }),
+    body: JSON.stringify({ ids, limit: 6 }),
     signal,
   });
 }
