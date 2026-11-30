@@ -7,10 +7,15 @@ const color = computed(() => typeColor(props.type));
 </script>
 
 <template>
+  <!-- 타입은 색 점 하나와 이름만. 색은 약점/안정 같은 상태에 아껴 쓴다. -->
   <span
-    class="inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap text-white"
-    :class="small ? 'px-1.5 py-px text-[10px]' : 'px-2 py-0.5 text-xs'"
-    :style="{ backgroundColor: color, textShadow: '0 1px 1px rgb(0 0 0 / 0.25)' }"
-    >{{ type }}</span
+    class="inline-flex items-center gap-1 whitespace-nowrap text-zinc-600 dark:text-zinc-300"
+    :class="small ? 'text-[11px]' : 'text-xs font-medium'"
   >
+    <i
+      class="inline-block shrink-0 rounded-full ring-1 ring-black/10 dark:ring-white/20"
+      :class="small ? 'size-1.5' : 'size-2'"
+      :style="{ backgroundColor: color }"
+    />{{ type }}
+  </span>
 </template>
