@@ -52,6 +52,7 @@ function onClick(e: MouseEvent) {
 
 const base = computed(() => props.line[0]!);
 const next = computed(() => props.line[1] ?? null);
+const evolutions = computed(() => props.line.slice(1));
 const from = computed(() => props.line[state.value.stage]!);
 const to = computed(() => props.line[state.value.stage + 1] ?? null);
 const label = computed(() =>
@@ -65,7 +66,7 @@ const fade = computed(() => (state.value.evolving ? `opacity ${STEP_MS}ms ease-i
     <button
       ref="button"
       type="button"
-      class="relative inline-flex h-13 min-w-36 touch-manipulation items-center gap-2 rounded-full bg-white pr-3.5 pb-1.5 pl-2.5 text-[15px] font-semibold whitespace-nowrap ring-1 ring-zinc-200 transition select-none [-webkit-touch-callout:none] disabled:bg-zinc-100 disabled:text-zinc-400 disabled:ring-0 dark:bg-zinc-900 dark:ring-zinc-800 dark:disabled:bg-zinc-800"
+      class="relative inline-flex h-11 touch-manipulation items-center gap-1.5 rounded-full bg-white pr-3 pl-2 text-[15px] font-semibold whitespace-nowrap ring-1 ring-zinc-200 transition select-none [-webkit-touch-callout:none] disabled:bg-zinc-100 disabled:text-zinc-400 disabled:ring-0 dark:bg-zinc-900 dark:ring-zinc-800 dark:disabled:bg-zinc-800"
       :class="state.phase !== 'idle' ? 'scale-[0.97] bg-zinc-100 dark:bg-zinc-800' : ''"
       :disabled="disabled"
       :aria-label="label"
@@ -75,17 +76,22 @@ const fade = computed(() => (state.value.evolving ? `opacity ${STEP_MS}ms ease-i
       @contextmenu.prevent
       @click="onClick"
     >
-      <PokeSprite :pokemon="base" :size="32" class="ml-0.5" />
+      <PokeSprite :pokemon="base" :size="28" />
       <span>{{ base.name }}</span>
       <span class="text-lg leading-none font-medium text-(--accent)" aria-hidden="true">+</span>
-      <span
-        v-if="next"
-        class="absolute right-3 bottom-1 inline-flex items-center gap-0.5 text-[11px] leading-none font-medium text-zinc-600 dark:text-zinc-400"
-        aria-hidden="true"
-      >
-        →<PokeSprite :pokemon="next" :size="16" />{{ next.name }}
-      </span>
     </button>
+    <!-- 진화형: 이미지만 작은 원 안에. 둘 이상이면 겹쳐서 늘어놓고, 꾹 눌러 도달한 단계는 테두리를 강조한다 -->
+    <span v-if="evolutions.length" class="pointer-events-none absolute -right-1 -bottom-1.5 flex -space-x-1.5" aria-hidden="true">
+      <span
+        v-for="(mon, i) in evolutions"
+        :key="mon.id"
+        class="flex size-5 items-center justify-center overflow-hidden rounded-full border-[1.5px] bg-white transition-colors dark:bg-zinc-900"
+        :class="state.phase === 'hold' && state.stage > i ? 'border-(--accent)' : 'border-zinc-300 dark:border-zinc-600'"
+        :style="{ zIndex: evolutions.length - i }"
+      >
+        <PokeSprite :pokemon="mon" :size="16" />
+      </span>
+    </span>
 
     <!-- 꾹 누르는 동안 보이는 이미지: 이미지만 천천히 바뀌고 알약은 그대로 -->
     <span v-if="state.phase === 'hold'" class="pointer-events-none absolute bottom-full left-1/2 z-10 -ml-12 mb-1 size-24" aria-hidden="true">
