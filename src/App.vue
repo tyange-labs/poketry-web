@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AnimatePresence, LazyMotion, m, MotionConfig, useDragControls } from "motion-v";
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
 import { analyze, fetchEvolutions, fetchPokedex, type Analysis, type EvolutionNode, type Pokemon } from "./api";
 import { chainOf } from "./evolution";
@@ -29,11 +30,17 @@ const previous = shallowRef<EntryStats | null>(null);
 const changedId = ref<number | null>(null);
 
 // 좁은 화면: 포켓몬 고르기는 아래에서 올라오는 시트, 점수는 한 화면 더. 넓은 화면에서는 세 열로 나란히.
+const loadMotionFeatures = () => import("./motionFeatures").then((mod) => mod.domMax);
 const sheetOpen = ref(false);
 const scoreOpen = ref(false);
-const desktop = ref(false);
-let query: MediaQueryList | null = null;
+const query = typeof matchMedia === "function" ? matchMedia("(min-width: 1024px)") : null;
+const desktop = ref(!!query?.matches);
 const syncDesktop = () => (desktop.value = !!query?.matches);
+const sheetDrag = useDragControls();
+// 시트를 아래로 충분히 끌었거나 빠르게 쓸어내리면 닫는다. 아니면 제자리로 돌아온다.
+function onSheetDragEnd(_: unknown, info: { offset: { y: number }; velocity: { y: number } }) {
+  if (info.offset.y > 140 || info.velocity.y > 500) sheetOpen.value = false;
+}
 
 const byId = computed(() => new Map(pokedex.value.map((p) => [p.id, p])));
 const formsBySpecies = computed(() => {
@@ -56,9 +63,7 @@ function onKey(e: KeyboardEvent) {
 }
 
 onMounted(async () => {
-  query = matchMedia("(min-width: 1024px)");
-  syncDesktop();
-  query.addEventListener("change", syncDesktop);
+  query?.addEventListener("change", syncDesktop);
   window.addEventListener("keydown", onKey);
   try {
     const [dex, evo] = await Promise.all([fetchPokedex(), fetchEvolutions()]);
@@ -137,6 +142,8 @@ function undo() {
 </script>
 
 <template>
+  <LazyMotion :features="loadMotionFeatures">
+  <MotionConfig reduced-motion="user">
   <div class="mx-auto max-w-300 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-40 lg:pb-16">
     <header class="mb-2 flex items-center justify-between">
       <h1 class="px-1 pt-1 text-[2.125rem] leading-tight font-bold tracking-tight">poketry</h1>
@@ -187,25 +194,44 @@ function undo() {
       </div>
 
       <!-- 포켓몬 고르기: 좁은 화면에서는 시트, 넓은 화면에서는 가운데 열 -->
-      <div v-if="sheetOpen" class="fixed inset-0 z-20 bg-black/40 lg:hidden" @click="sheetOpen = false" />
-      <aside
-        class="fixed inset-x-0 top-24 bottom-0 z-30 flex flex-col rounded-t-2xl bg-zinc-50 shadow-2xl transition-transform duration-300 lg:sticky lg:top-4 lg:z-auto lg:max-h-[calc(100vh-2rem)] lg:translate-y-0 lg:overflow-y-auto lg:rounded-none lg:bg-transparent lg:shadow-none dark:bg-zinc-950"
-        :class="sheetOpen ? 'translate-y-0' : 'translate-y-full'"
+      <AnimatePresence>
+        <m.div
+          v-if="sheetOpen"
+          key="dim"
+          class="fixed inset-0 z-20 bg-black/40 lg:hidden"
+          :initial="{ opacity: 0 }"
+          :animate="{ opacity: 1 }"
+          :exit="{ opacity: 0 }"
+          :transition="{ duration: 0.25 }"
+          @click="sheetOpen = false"
+        />
+      </AnimatePresence>
+      <m.aside
+        class="fixed inset-x-0 top-24 bottom-0 z-30 flex flex-col rounded-t-2xl bg-zinc-50 shadow-2xl lg:sticky lg:top-4 lg:z-auto lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:rounded-none lg:bg-transparent lg:shadow-none dark:bg-zinc-950"
+        :initial="false"
+        :animate="{ y: desktop || sheetOpen ? 0 : '100%' }"
+        :transition="{ type: 'spring', stiffness: 380, damping: 42 }"
+        :drag="desktop ? false : 'y'"
+        :drag-controls="sheetDrag"
+        :drag-listener="false"
+        :drag-constraints="{ top: 0, bottom: 0 }"
+        :drag-elastic="{ top: 0, bottom: 0.7 }"
+        :on-drag-end="onSheetDragEnd"
         :inert="!sheetOpen && !desktop"
         aria-label="포켓몬 추가"
       >
-        <div class="flex shrink-0 flex-col lg:hidden">
+        <div class="flex shrink-0 touch-none flex-col lg:hidden" @pointerdown="sheetDrag.start($event)">
           <i class="mx-auto mt-1.5 h-1.25 w-9 rounded-full bg-zinc-300 dark:bg-zinc-700" />
           <div class="flex min-h-11 items-center justify-between px-2">
             <span class="w-16" />
             <span class="font-semibold">포켓몬 추가</span>
-            <button type="button" class="min-h-11 w-16 text-[17px] text-(--accent)" @click="sheetOpen = false">닫기</button>
+            <button type="button" class="min-h-11 w-16 text-[17px] text-(--accent)" @pointerdown.stop @click="sheetOpen = false">닫기</button>
           </div>
         </div>
         <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:overflow-visible lg:p-0">
           <PokemonPicker :all="pokedex" :team-ids="teamIds" @pick="add" @info="shown = $event" />
         </div>
-      </aside>
+      </m.aside>
 
       <!-- 점수: 좁은 화면에서는 아래 한 화면 더, 넓은 화면에서는 오른쪽 열 -->
       <div v-if="analysis && teamIds.length" class="hidden lg:block">
@@ -231,19 +257,26 @@ function undo() {
       </button>
     </div>
 
-    <div
-      v-if="scoreOpen && analysis && teamIds.length"
-      class="fixed inset-0 z-30 overflow-y-auto bg-zinc-50 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-10 lg:hidden dark:bg-zinc-950"
-    >
-      <ScoreDetail
-        back
-        :weaknesses="analysis.weaknesses"
-        :weak-spots="analysis.weak_spots"
-        :score="analysis.score"
-        :team="analysis.team"
-        @close="scoreOpen = false"
-      />
-    </div>
+    <AnimatePresence>
+      <m.div
+        v-if="scoreOpen && analysis && teamIds.length"
+        key="score"
+        class="fixed inset-0 z-30 overflow-y-auto bg-zinc-50 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-10 shadow-[-12px_0_32px_rgb(0_0_0/0.18)] lg:hidden dark:bg-zinc-950"
+        :initial="{ x: '100%' }"
+        :animate="{ x: 0 }"
+        :exit="{ x: '100%' }"
+        :transition="{ type: 'tween', duration: 0.4, ease: [0.32, 0.72, 0, 1] }"
+      >
+        <ScoreDetail
+          back
+          :weaknesses="analysis.weaknesses"
+          :weak-spots="analysis.weak_spots"
+          :score="analysis.score"
+          :team="analysis.team"
+          @close="scoreOpen = false"
+        />
+      </m.div>
+    </AnimatePresence>
 
     <EvolutionDialog
       v-if="shown"
@@ -258,4 +291,6 @@ function undo() {
     />
     <AddFlash />
   </div>
+  </MotionConfig>
+  </LazyMotion>
 </template>
