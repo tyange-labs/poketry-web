@@ -170,7 +170,7 @@ function undo() {
 <template>
   <LazyMotion :features="loadMotionFeatures">
   <MotionConfig reduced-motion="user">
-  <div class="mx-auto max-w-300 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-40 lg:pb-16">
+  <div class="mx-auto flex min-h-dvh max-w-300 flex-col px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-40 lg:pb-16">
     <header class="mb-2 flex items-center justify-between">
       <h1 class="px-1 pt-1 text-[2.125rem] leading-tight font-bold tracking-tight">poketry</h1>
       <div class="flex">
@@ -213,6 +213,7 @@ function undo() {
             :members="shownAnalysis.member_swaps ?? []"
             :spot-count="shownAnalysis.weak_spots.length"
             :team-size="teamIds.length"
+            :score="shownAnalysis.score"
             @swap="swap"
             @info="shown = $event"
           />
@@ -265,7 +266,7 @@ function undo() {
       </div>
     </main>
 
-    <footer class="mt-12 px-1 text-xs leading-relaxed text-zinc-500">
+    <footer class="mt-auto px-1 pt-12 text-xs leading-relaxed text-zinc-500">
       비공식 팬 도구예요. 포켓몬 이미지는 <a class="underline" href="https://github.com/PokeAPI/sprites">PokeAPI/sprites</a>에서 가져오며,
       Pokémon © Nintendo · Creatures · GAME FREAK.
     </footer>

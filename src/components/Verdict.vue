@@ -13,7 +13,8 @@ const scoreDelta = computed(() => (props.previous ? props.stats.score - props.pr
 </script>
 
 <template>
-  <section aria-live="polite">
+  <!-- 약점이 있을 때만 보여 준다. 약점이 없는 경우를 따로 말하지 않는다 -->
+  <section v-if="names.length" aria-live="polite">
     <p class="flex items-center gap-1.5 px-1 pb-2 text-[13px] font-medium text-zinc-500">
       <span>약점 <span class="tabular-nums">{{ names.length }}</span>개</span>
       <span
@@ -23,17 +24,17 @@ const scoreDelta = computed(() => (props.previous ? props.stats.score - props.pr
         >{{ signed(weakDelta) }}</span
       >
     </p>
-    <h1 v-if="names.length" class="flex flex-wrap gap-x-5 gap-y-0.5 px-1 text-[2.5rem] leading-[1.12] font-bold tracking-tight">
+    <h1 class="flex flex-wrap gap-x-5 gap-y-0.5 px-1 text-[2.5rem] leading-[1.12] font-bold tracking-tight">
       <span v-for="t in names" :key="t" class="inline-flex items-center gap-2.5">
         <i class="size-3.5 shrink-0 rounded-full ring-1 ring-black/10 dark:ring-white/20" :style="{ backgroundColor: typeColor(t) }" />{{ t }}
       </span>
     </h1>
-    <h1 v-else class="px-1 text-2xl leading-tight font-bold tracking-tight">뚜렷한 약점이 없어요</h1>
   </section>
 
   <button
     type="button"
-    class="mt-5 flex min-h-11 w-full items-center gap-3 rounded-xl bg-white px-4 text-left ring-1 ring-zinc-200 lg:hidden dark:bg-zinc-900 dark:ring-zinc-800"
+    :class="names.length ? 'mt-5' : ''"
+    class="flex min-h-11 w-full items-center gap-3 rounded-xl bg-white px-4 text-left ring-1 ring-zinc-200 lg:hidden dark:bg-zinc-900 dark:ring-zinc-800"
     @click="$emit('score')"
   >
     <span class="flex-1">점수</span>

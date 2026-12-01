@@ -4,7 +4,7 @@ import type { MemberSwaps, Pokemon } from "../api";
 import PokeSprite from "./PokeSprite.vue";
 import TypeBadge from "./TypeBadge.vue";
 
-const props = defineProps<{ members: MemberSwaps[]; spotCount: number; teamSize: number }>();
+const props = defineProps<{ members: MemberSwaps[]; spotCount: number; teamSize: number; score: number }>();
 defineEmits<{ swap: [out: number, incoming: number]; info: [pokemon: Pokemon] }>();
 
 const FIRST_OPTIONS = 3;
@@ -26,11 +26,11 @@ function toggle<T>(set: Set<T>, key: T) {
 </script>
 
 <template>
-  <!-- 약점이 없으면 보여 줄 것이 없어서 구역째로 숨긴다 -->
+  <!-- 추천할 교체가 없고 줄일 약점도 없으면 보여 줄 것이 없어서 구역째로 숨긴다 -->
   <section v-if="spotCount > 0 || members.length">
     <div class="mb-2 flex items-baseline justify-between gap-2">
       <h2 class="text-sm font-semibold text-zinc-500">추천</h2>
-      <span class="text-xs text-zinc-400">지금 약점 {{ spotCount }}개</span>
+      <span class="text-xs text-zinc-400">{{ spotCount > 0 ? `지금 약점 ${spotCount}개` : `지금 점수 ${score}` }}</span>
     </div>
     <p
       v-if="!members.length"
@@ -48,7 +48,8 @@ function toggle<T>(set: Set<T>, key: T) {
           <PokeSprite :pokemon="m.remove" :size="44" />
           <span class="text-sm">
             <span class="font-semibold">{{ m.remove.name }}</span>을(를) 빼면
-            <span class="text-zinc-500">약점 {{ spotCount }} → 최소 {{ m.options[0]?.spot_count }}</span>
+            <span v-if="(m.options[0]?.spot_count ?? spotCount) < spotCount" class="text-zinc-500">약점 {{ spotCount }} → 최소 {{ m.options[0]?.spot_count }}</span>
+            <span v-else class="text-zinc-500 tabular-nums">점수 {{ score }} → 최대 {{ m.options[0]?.score }}</span>
           </span>
         </button>
 
@@ -60,11 +61,13 @@ function toggle<T>(set: Set<T>, key: T) {
           >
             <div class="flex flex-wrap items-center gap-1 text-xs">
               <TypeBadge v-for="t in o.types" :key="t" :type="t" />
-              <span class="ml-1 text-zinc-500 tabular-nums">약점 {{ o.spot_count }}개 · 점수 {{ o.score }}</span>
+              <span class="ml-1 text-zinc-500 tabular-nums"><template v-if="spotCount > 0">약점 {{ o.spot_count }}개 · </template>점수 {{ o.score }}</span>
             </div>
-            <div class="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-zinc-400">
-              보완
-              <TypeBadge v-for="t in o.fills" :key="t" :type="t" small />
+            <div v-if="o.fills.length || o.opens.length" class="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-zinc-400">
+              <template v-if="o.fills.length">
+                보완
+                <TypeBadge v-for="t in o.fills" :key="t" :type="t" small />
+              </template>
               <template v-if="o.opens.length">
                 <span class="ml-1 text-red-500">새 약점</span>
                 <TypeBadge v-for="t in o.opens" :key="t" :type="t" small />
