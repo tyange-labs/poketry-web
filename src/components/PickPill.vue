@@ -2,13 +2,13 @@
 import { AnimatePresence, m, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion-v";
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import type { Pokemon } from "../api";
-import { pushFlash } from "../flash";
+import type { AddOrigin } from "../flight";
 import { createHoldEvolve, type HoldEvolve, type HoldState } from "../holdEvolve";
 import PokeSprite from "./PokeSprite.vue";
 
 // line[0]은 기본 단계, 뒤는 같은 후보 목록 안의 진화형이다.
 const props = defineProps<{ line: Pokemon[]; disabled?: boolean }>();
-const emit = defineEmits<{ pick: [id: number] }>();
+const emit = defineEmits<{ pick: [id: number, origin?: AddOrigin] }>();
 
 const button = useTemplateRef<HTMLButtonElement>("button");
 const cancelMark = useTemplateRef<HTMLElement>("cancelMark");
@@ -35,11 +35,12 @@ function resetProgress() {
   progress.jump(0);
 }
 
-function commit(stage: number) {
+function commit(stage: number, tapped = false) {
   const mon = props.line[Math.min(stage, props.line.length - 1)]!;
-  if (button.value) pushFlash(mon, button.value.getBoundingClientRect());
-  emit("pick", mon.id);
-  // 이미지가 사라지는 동안 진행도를 건드리지 않는다
+  const r = button.value?.getBoundingClientRect();
+  // 이미지가 알약에서 엔트리 칸으로 날아가는 연출은 받는 쪽(App)이 순서를 정해서 돌린다
+  emit("pick", mon.id, r ? { pokemon: mon, rect: { left: r.left, top: r.top, width: r.width, height: r.height }, tapped } : undefined);
+  // 이미지가 떠나는 동안 진행도를 건드리지 않는다
   clearTimeout(resetTimer);
   resetTimer = setTimeout(resetProgress, 400);
 }
@@ -53,9 +54,9 @@ function build() {
     stages: Math.min(props.line.length, MAX_STAGES),
     drive: (t) => (reduced.value ? progress.jump(t) : target.set(t)),
     getProgress: () => progress.get(),
-    onCommit: (stage) => {
+    onCommit: (stage, tapped) => {
       press.set(1);
-      commit(stage);
+      commit(stage, tapped);
     },
     onChange: (s) => (state.value = s),
   });
@@ -97,7 +98,7 @@ function onMove(e: PointerEvent) {
 }
 // 키보드(Enter·Space)는 detail이 0인 클릭으로 온다. 마우스·터치는 위 포인터 이벤트가 처리한다.
 function onClick(e: MouseEvent) {
-  if (e.detail === 0 && !props.disabled) commit(0);
+  if (e.detail === 0 && !props.disabled) commit(0, true);
 }
 
 const base = computed(() => props.line[0]!);
@@ -152,7 +153,7 @@ const label = computed(() =>
         class="pointer-events-none absolute bottom-full left-1/2 z-10 -ml-10 mb-1 size-20"
         :initial="{ opacity: 0, y: 8, scale: 0.92 }"
         :animate="{ opacity: 1, y: 0, scale: 1 }"
-        :exit="{ opacity: 0, y: -4, scale: 1.04 }"
+        :exit="{ opacity: 0, transition: { duration: 0.04 } }"
         :transition="{ type: 'spring', stiffness: 420, damping: 32 }"
         aria-hidden="true"
       >
@@ -194,7 +195,7 @@ const label = computed(() =>
       type="button"
       class="sr-only focus:not-sr-only focus:absolute focus:top-full focus:left-0 focus:z-10 focus:mt-1 focus:rounded-lg focus:bg-white focus:px-2 focus:py-1 focus:text-xs focus:shadow focus:ring-1 focus:ring-zinc-300 dark:focus:bg-zinc-900"
       :disabled="disabled"
-      @click="commit(i + 1)"
+      @click="commit(i + 1, true)"
     >
       {{ mon.name }} 추가
     </button>
