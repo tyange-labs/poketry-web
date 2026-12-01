@@ -4,7 +4,7 @@ import type { Pokemon } from "../api";
 import { filterPokemon } from "../search";
 import { MAX_TEAM } from "../team";
 import { TYPES, typeColor } from "../types";
-import MonCard from "./MonCard.vue";
+import TypeBadge from "./TypeBadge.vue";
 
 const props = defineProps<{ all: Pokemon[]; teamIds: number[] }>();
 defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon] }>();
@@ -21,48 +21,68 @@ const full = computed(() => props.teamIds.length >= MAX_TEAM);
 
 <template>
   <section>
-    <h2 class="mb-2 text-sm font-semibold text-zinc-500">포켓몬 고르기</h2>
-    <input
-      v-model="query"
-      type="search"
-      placeholder="이름 또는 도감 번호"
-      class="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900"
-    />
-    <div class="mt-2 flex flex-wrap gap-1">
+    <label class="flex h-9 items-center gap-2 rounded-[10px] bg-zinc-200/60 px-3 text-zinc-500 dark:bg-zinc-800">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
+      <input
+        v-model="query"
+        type="search"
+        placeholder="이름 또는 도감 번호"
+        aria-label="포켓몬 검색"
+        enterkeyhint="search"
+        class="min-w-0 flex-1 bg-transparent text-base text-zinc-900 outline-none placeholder:text-zinc-500 dark:text-zinc-100"
+      />
+    </label>
+
+    <div class="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 pb-1.5 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0" role="group" aria-label="타입으로 거르기">
+      <button
+        type="button"
+        class="inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-[15px] whitespace-nowrap"
+        :class="type === null ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-200/60 dark:bg-zinc-800'"
+        :aria-pressed="type === null"
+        @click="type = null"
+      >
+        전체
+      </button>
       <button
         v-for="t in TYPES"
         :key="t"
         type="button"
-        class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition"
-        :class="
-          type === t
-            ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
-            : 'border-zinc-200 text-zinc-600 hover:border-zinc-400 dark:border-zinc-800 dark:text-zinc-300 dark:hover:border-zinc-600'
-        "
+        class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[15px] whitespace-nowrap"
+        :class="type === t ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-200/60 dark:bg-zinc-800'"
         :aria-pressed="type === t"
         @click="type = type === t ? null : t"
       >
         <i class="size-2 rounded-full ring-1 ring-black/10 dark:ring-white/20" :style="{ backgroundColor: typeColor(t) }" />{{ t }}
       </button>
     </div>
-    <p class="mt-2 text-xs text-zinc-400">
-      {{ results.length }}마리<span v-if="full"> · 팀이 가득 찼어요. 빼고 고르세요</span>
+
+    <p class="mt-3 mb-1.5 flex justify-between px-4 text-[13px] font-medium text-zinc-500">
+      <span>{{ full ? "팀이 가득 찼어요. 빼고 고르세요" : "전체" }}</span><span class="tabular-nums">{{ results.length }}마리</span>
     </p>
-    <ul class="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:max-h-[28rem] lg:overflow-y-auto lg:pr-1">
-      <li v-for="p in visible" :key="p.id" class="min-w-0">
-        <MonCard
-          :pokemon="p"
+    <ul class="divide-y divide-zinc-100 rounded-xl bg-white ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900 dark:ring-zinc-800">
+      <li v-for="p in visible" :key="p.id" class="flex min-h-12 items-center gap-1 pl-4">
+        <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 py-1.5">
+          <span class="text-[17px] font-semibold break-all">{{ p.name }}</span>
+          <span class="flex gap-x-2"><TypeBadge v-for="t in p.types" :key="t" :type="t" small /></span>
+        </span>
+        <button type="button" class="min-h-11 px-2 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100" :aria-label="`${p.name} 진화 계통 보기`" @click="$emit('info', p)">
+          계통
+        </button>
+        <button
+          type="button"
+          class="min-h-11 min-w-12 px-3 text-[15px] font-semibold text-(--accent) disabled:text-zinc-400"
           :disabled="full || teamIds.includes(p.id)"
-          action="팀에 넣기"
-          @pick="$emit('pick', p.id)"
-          @info="$emit('info', p)"
-        />
+          :aria-label="`${p.name} 팀에 넣기`"
+          @click="$emit('pick', p.id)"
+        >
+          {{ teamIds.includes(p.id) ? "✓" : "추가" }}
+        </button>
       </li>
     </ul>
     <button
       v-if="results.length > limit"
       type="button"
-      class="mt-1.5 w-full rounded-xl py-2 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+      class="mt-1.5 min-h-11 w-full rounded-xl text-sm text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
       @click="limit += PAGE"
     >
       {{ Math.min(PAGE, results.length - limit) }}마리 더 보기 ({{ limit }}/{{ results.length }})
