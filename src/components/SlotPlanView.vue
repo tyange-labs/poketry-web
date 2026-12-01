@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AnimatePresence, m } from "motion-v";
 import { computed, reactive, watch } from "vue";
 import type { EvolutionNode, Pokemon, SlotPlan } from "../api";
 import { evolutionLines } from "../evolution";
@@ -49,11 +50,20 @@ const slots = computed(() =>
           </p>
         </div>
         <div class="border-t border-zinc-100 px-4 pt-3 pb-4 dark:border-zinc-800">
-          <ul v-if="lines.length" class="flex flex-wrap gap-2.5">
-            <li v-for="line in open.has(i) ? lines : lines.slice(0, FIRST_LINES)" :key="line[0]!.id">
+          <!-- 후보가 들어가거나 새로 계산될 때 나머지 알약이 부드럽게 자리를 옮긴다 -->
+          <AnimatePresence v-if="lines.length" as="ul" mode="popLayout" :initial="false" class="flex flex-wrap gap-2.5">
+            <m.li
+              v-for="line in open.has(i) ? lines : lines.slice(0, FIRST_LINES)"
+              :key="line[0]!.id"
+              layout
+              :initial="{ opacity: 0, scale: 0.9 }"
+              :animate="{ opacity: 1, scale: 1 }"
+              :exit="{ opacity: 0, scale: 0.9 }"
+              :transition="{ type: 'spring', stiffness: 420, damping: 36 }"
+            >
               <PickPill :line="line" :disabled="line.some((p) => teamIds.includes(p.id))" @pick="$emit('pick', $event)" />
-            </li>
-          </ul>
+            </m.li>
+          </AnimatePresence>
           <p v-else class="text-sm text-zinc-500">넣을 수 있는 포켓몬이 없어요.</p>
           <button
             v-if="lines.length > FIRST_LINES"

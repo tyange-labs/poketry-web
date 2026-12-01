@@ -8,66 +8,117 @@ describe("hold to evolve", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
+  // 화면의 스프링 대신, 목표가 바뀌면 진행도를 그 값으로 두는 단순한 대역을 쓴다.
   function make(stages: number) {
     const commits: Array<[number, boolean]> = [];
-    const hold = createHoldEvolve({ stages, onCommit: (stage, tapped) => commits.push([stage, tapped]) });
-    return { hold, commits };
+    const targets: number[] = [];
+    let progress = 0;
+    const hold = createHoldEvolve({
+      stages,
+      drive: (t) => {
+        targets.push(t);
+        progress = t;
+      },
+      getProgress: () => progress,
+      onCommit: (stage, tapped) => commits.push([stage, tapped]),
+    });
+    return { hold, commits, targets, setProgress: (p: number) => (progress = p) };
   }
 
   it("a short press commits the first stage as a tap", () => {
-    const { hold, commits } = make(2);
+    const { hold, commits, targets } = make(2);
     hold.down();
     vi.advanceTimersByTime(349);
     expect(hold.state.phase).toBe("press");
     hold.up();
     expect(commits).toEqual([[0, true]]);
+    expect(targets).toEqual([]);
     expect(hold.state.phase).toBe("idle");
   });
 
-  it("holding past the delay shows the image, then crossfades to the next stage", () => {
-    const { hold } = make(2);
+  it("holding past the delay starts heading for the next stage", () => {
+    const { hold, targets } = make(2);
     hold.down();
     vi.advanceTimersByTime(350);
-    expect(hold.state).toMatchObject({ phase: "hold", stage: 0, evolving: false });
+    expect(hold.state.phase).toBe("hold");
+    expect(targets).toEqual([]);
     vi.advanceTimersByTime(80);
-    expect(hold.state).toMatchObject({ stage: 0, evolving: true });
-    vi.advanceTimersByTime(1300);
-    expect(hold.state).toMatchObject({ phase: "hold", stage: 1, evolving: false });
+    expect(targets).toEqual([1]);
   });
 
   it("releasing after the evolution commits the evolved stage", () => {
     const { hold, commits } = make(2);
     hold.down();
-    vi.advanceTimersByTime(350 + 80 + 1300);
+    vi.advanceTimersByTime(500);
     hold.up();
     expect(commits).toEqual([[1, false]]);
   });
 
-  it("releasing in the middle of the crossfade commits the stage it started from", () => {
-    const { hold, commits } = make(2);
+  it("commits the stage that is closest to what is on screen", () => {
+    const { hold, commits, setProgress } = make(2);
     hold.down();
-    vi.advanceTimersByTime(350 + 80 + 600);
-    expect(hold.state.evolving).toBe(true);
+    vi.advanceTimersByTime(500);
+    setProgress(0.4);
     hold.up();
-    expect(commits).toEqual([[0, false]]);
+    hold.down();
+    vi.advanceTimersByTime(500);
+    setProgress(0.6);
+    hold.up();
+    expect(commits).toEqual([[0, false], [1, false]]);
   });
 
   it("a one-stage line never evolves", () => {
-    const { hold, commits } = make(1);
+    const { hold, commits, targets } = make(1);
     hold.down();
     vi.advanceTimersByTime(10_000);
-    expect(hold.state).toMatchObject({ phase: "hold", stage: 0, evolving: false });
+    expect(targets).toEqual([]);
     hold.up();
     expect(commits).toEqual([[0, false]]);
   });
 
-  it("keeps evolving through every stage while held", () => {
-    const { hold, commits } = make(3);
+  it("keeps heading for every stage while held", () => {
+    const { hold, commits, targets } = make(3);
     hold.down();
-    vi.advanceTimersByTime(350 + 80 + 1300 + 350 + 1300);
-    expect(hold.state.stage).toBe(2);
+    vi.advanceTimersByTime(350 + 80 + 1800);
+    expect(targets).toEqual([1, 2]);
     hold.up();
     expect(commits).toEqual([[2, false]]);
+  });
+
+  it("moving onto the cancel mark returns to the base form and stops evolving", () => {
+    const { hold, commits, targets } = make(3);
+    hold.down();
+    vi.advanceTimersByTime(350 + 80 + 1800);
+    hold.revert();
+    expect(hold.state).toEqual({ phase: "hold", reverted: true });
+    expect(targets.at(-1)).toBe(0);
+    vi.advanceTimersByTime(10_000);
+    expect(targets.at(-1)).toBe(0);
+    hold.up();
+    expect(commits).toEqual([[0, false]]);
+  });
+
+  it("leaving the cancel mark resumes evolving from the base form", () => {
+    const { hold, commits, targets } = make(2);
+    hold.down();
+    vi.advanceTimersByTime(500);
+    hold.revert();
+    hold.resume();
+    expect(hold.state.reverted).toBe(false);
+    vi.advanceTimersByTime(450);
+    expect(targets.at(-1)).toBe(1);
+    hold.up();
+    expect(commits).toEqual([[1, false]]);
+  });
+
+  it("revert and resume do nothing outside a long press", () => {
+    const { hold } = make(2);
+    hold.revert();
+    hold.resume();
+    expect(hold.state.phase).toBe("idle");
+    hold.down();
+    hold.revert();
+    expect(hold.state.reverted).toBe(false);
   });
 
   it("cancel drops the press without committing", () => {
