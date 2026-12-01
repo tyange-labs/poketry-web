@@ -26,16 +26,17 @@ function toggle<T>(set: Set<T>, key: T) {
 </script>
 
 <template>
-  <section>
+  <!-- 약점이 없으면 보여 줄 것이 없어서 구역째로 숨긴다 -->
+  <section v-if="spotCount > 0 || members.length">
     <div class="mb-2 flex items-baseline justify-between gap-2">
-      <h2 class="text-sm font-semibold text-zinc-500">한 마리 바꾸기 추천</h2>
+      <h2 class="text-sm font-semibold text-zinc-500">추천</h2>
       <span class="text-xs text-zinc-400">지금 약점 {{ spotCount }}개</span>
     </div>
     <p
       v-if="!members.length"
       class="rounded-2xl border border-zinc-200 bg-white p-4 text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900"
     >
-      {{ spotCount ? "한 마리만 바꿔서는 약점이 줄지 않아요." : "약점이 없는 엔트리예요." }}
+      한 마리만 바꿔서는 약점이 줄지 않아요.
     </p>
     <ol class="space-y-3">
       <li

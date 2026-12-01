@@ -42,30 +42,6 @@ const example = computed(() => {
     <p class="px-1 pt-2 text-[4rem] leading-none font-bold tracking-tighter tabular-nums">{{ score }}</p>
     <p class="px-1 pt-1.5 text-[15px] text-zinc-600 dark:text-zinc-400">약함 <b class="tabular-nums">{{ sumW }}</b> · 견딤 <b class="tabular-nums">{{ sumR }}</b></p>
 
-    <h3 class="mt-7 mb-1.5 px-4 text-[13px] font-medium text-zinc-500">계산 방법</h3>
-    <ol class="divide-y divide-zinc-100 rounded-xl bg-white ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900 dark:ring-zinc-800">
-      <li class="flex gap-3 px-4 py-3">
-        <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[13px] font-semibold dark:bg-zinc-800">1</span>
-        <div>
-          <p>팀원마다 타입별로 점수를 매겨요</p>
-          <p class="mt-0.5 text-[13px] text-zinc-600 dark:text-zinc-400">약함 · 2배 1점, 4배 2점</p>
-          <p class="text-[13px] text-zinc-600 dark:text-zinc-400">견딤 · ½ 1점, ¼ 2점, 무효 3점</p>
-        </div>
-      </li>
-      <li class="flex gap-3 px-4 py-3">
-        <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[13px] font-semibold dark:bg-zinc-800">2</span>
-        <div><p>타입마다 팀원 점수를 더해요</p><p class="mt-0.5 text-[13px] text-zinc-600 dark:text-zinc-400">약함 합과 견딤 합이 나와요</p></div>
-      </li>
-      <li class="flex gap-3 px-4 py-3">
-        <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[13px] font-semibold dark:bg-zinc-800">3</span>
-        <div><p>차 = 견딤 합 − 약함 합</p><p class="mt-0.5 text-[13px] text-zinc-600 dark:text-zinc-400">18개 타입의 차를 모두 더한 것이 점수예요</p></div>
-      </li>
-      <li class="flex gap-3 px-4 py-3">
-        <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[13px] font-semibold dark:bg-zinc-800">4</span>
-        <div><p>견딤이 약함보다 작으면 약점이에요</p><p class="mt-0.5 text-[13px] text-zinc-600 dark:text-zinc-400">같고 약함이 있으면 아슬아슬, 나머지는 안정이에요</p></div>
-      </li>
-    </ol>
-
     <template v-if="example">
       <h3 class="mt-7 mb-1.5 flex items-center gap-2 px-4 text-[13px] font-medium text-zinc-500">예: <TypeBadge :type="example.type" size="md" /></h3>
       <ul class="divide-y divide-zinc-100 rounded-xl bg-white ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900 dark:ring-zinc-800">
