@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { AnimatePresence, LazyMotion, m, MotionConfig, useDragControls } from "motion-v";
-import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
 import { analyze, fetchEvolutions, fetchPokedex, type Analysis, type EvolutionNode, type Pokemon } from "./api";
+import { createAddChoreography } from "./addSequence";
 import { chainOf } from "./evolution";
+import { type AddOrigin, playFlight } from "./flight";
 import type { EntryStats } from "./score";
 import { addMember, MAX_TEAM, parseTeam, replaceMember, teamSearch } from "./team";
-import AddFlash from "./components/AddFlash.vue";
+import FlightLayer from "./components/FlightLayer.vue";
 import EvolutionDialog from "./components/EvolutionDialog.vue";
 import MemberSwapList from "./components/MemberSwapList.vue";
 import PokemonPicker from "./components/PokemonPicker.vue";
@@ -22,6 +24,10 @@ const ready = ref(false);
 
 const teamIds = ref<number[]>([]);
 const analysis = shallowRef<Analysis | null>(null);
+// 화면에 보이는 분석 결과. 알약으로 넣는 연출이 도는 동안에는 바꾸지 않고, 끝난 뒤에 한 번에 반영해서 목록이 그때 재배치된다.
+const shownAnalysis = shallowRef<Analysis | null>(null);
+const choreo = createAddChoreography({ settleMs: 100 });
+const { gate, pending, taken, landed } = choreo;
 const analyzing = ref(false);
 const analyzeError = ref<string | null>(null);
 const shown = ref<Pokemon | null>(null);
@@ -52,8 +58,9 @@ const team = computed(() => teamIds.value.map((id) => byId.value.get(id)).filter
 const full = computed(() => teamIds.value.length >= MAX_TEAM);
 const shownChain = computed(() => (shown.value ? chainOf(chains.value, shown.value.species_id) : undefined));
 const stats = computed<EntryStats | null>(() =>
-  analysis.value && teamIds.value.length ? { weakSpots: analysis.value.weak_spots, score: analysis.value.score } : null,
+  shownAnalysis.value && teamIds.value.length ? { weakSpots: shownAnalysis.value.weak_spots, score: shownAnalysis.value.score } : null,
 );
+const shownTeamIds = computed(() => shownAnalysis.value?.team.map((p) => p.id) ?? teamIds.value);
 const overlayOpen = computed(() => (sheetOpen.value || scoreOpen.value) && !desktop.value);
 
 function onKey(e: KeyboardEvent) {
@@ -116,8 +123,27 @@ function change(next: number[], changed: number | null) {
   changedId.value = changed;
   teamIds.value = next;
 }
-function add(id: number) {
-  change(addMember(teamIds.value, id), id);
+watch([analysis, gate, analyzing], () => {
+  if (gate.value > 0 || analyzing.value) return;
+  shownAnalysis.value = analysis.value;
+  taken.clear();
+});
+
+function add(id: number, origin?: AddOrigin) {
+  if (!origin || teamIds.value.includes(id) || full.value) {
+    change(addMember(teamIds.value, id), id);
+    return;
+  }
+  // 알약에서 넣을 때: 팀과 분석 요청은 바로 반영하고, 화면은 순서대로 보여 준다
+  const slot = teamIds.value.length;
+  void choreo.run(id, {
+    apply: async () => {
+      change(addMember(teamIds.value, id), null);
+      await nextTick();
+    },
+    fly: () => playFlight(origin, () => document.querySelector(`[data-team-slot="${slot}"]`)?.getBoundingClientRect() ?? null),
+    land: () => (changedId.value = id),
+  });
 }
 function remove(id: number) {
   change(
@@ -168,7 +194,7 @@ function undo() {
     <main v-else class="mt-4 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
       <!-- 결과: 엔트리 → 약점 → 왜 → 채우려면 -->
       <div class="space-y-7">
-        <TeamGrid :team="team" :changed-id="changedId" @remove="remove" @info="shown = $event" @add="sheetOpen = true" />
+        <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @info="shown = $event" @add="sheetOpen = true" />
 
         <p v-if="analyzeError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
           분석하지 못했어요: {{ analyzeError }}
@@ -176,16 +202,16 @@ function undo() {
         <p v-if="!teamIds.length" class="px-1 text-[15px] leading-relaxed text-zinc-500">
           포켓몬을 추가하면 약점과 추천이 나와요.
         </p>
-        <div v-else-if="analysis && stats" class="space-y-7 transition-opacity" :class="analyzing ? 'opacity-50' : ''" :aria-busy="analyzing">
+        <div v-else-if="shownAnalysis && stats" class="space-y-7 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
           <div>
-            <Verdict :weaknesses="analysis.weaknesses" :stats="stats" :previous="previous" @score="scoreOpen = true" />
+            <Verdict :weaknesses="shownAnalysis.weaknesses" :stats="stats" :previous="previous" @score="scoreOpen = true" />
           </div>
-          <WhyWeak :weaknesses="analysis.weaknesses" :weak-spots="analysis.weak_spots" :team="analysis.team" />
-          <SlotPlanView v-if="analysis.plan" :plan="analysis.plan" :chains="chains" :team-ids="teamIds" @pick="add" />
+          <WhyWeak :weaknesses="shownAnalysis.weaknesses" :weak-spots="shownAnalysis.weak_spots" :team="shownAnalysis.team" />
+          <SlotPlanView v-if="shownAnalysis.plan" :plan="shownAnalysis.plan" :chains="chains" :team-ids="shownTeamIds" :taken="taken" @pick="add" />
           <MemberSwapList
             v-else
-            :members="analysis.member_swaps ?? []"
-            :spot-count="analysis.weak_spots.length"
+            :members="shownAnalysis.member_swaps ?? []"
+            :spot-count="shownAnalysis.weak_spots.length"
             :team-size="teamIds.length"
             @swap="swap"
             @info="shown = $event"
@@ -234,8 +260,8 @@ function undo() {
       </m.aside>
 
       <!-- 점수: 좁은 화면에서는 아래 한 화면 더, 넓은 화면에서는 오른쪽 열 -->
-      <div v-if="analysis && teamIds.length" class="hidden lg:block">
-        <ScoreDetail :weaknesses="analysis.weaknesses" :weak-spots="analysis.weak_spots" :score="analysis.score" :team="analysis.team" />
+      <div v-if="shownAnalysis && teamIds.length" class="hidden lg:block">
+        <ScoreDetail :weaknesses="shownAnalysis.weaknesses" :weak-spots="shownAnalysis.weak_spots" :score="shownAnalysis.score" :team="shownAnalysis.team" />
       </div>
     </main>
 
@@ -259,7 +285,7 @@ function undo() {
 
     <AnimatePresence>
       <m.div
-        v-if="scoreOpen && analysis && teamIds.length"
+        v-if="scoreOpen && shownAnalysis && teamIds.length"
         key="score"
         class="fixed inset-0 z-30 overflow-y-auto bg-zinc-50 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-10 shadow-[-12px_0_32px_rgb(0_0_0/0.18)] lg:hidden dark:bg-zinc-950"
         :initial="{ x: '100%' }"
@@ -269,10 +295,10 @@ function undo() {
       >
         <ScoreDetail
           back
-          :weaknesses="analysis.weaknesses"
-          :weak-spots="analysis.weak_spots"
-          :score="analysis.score"
-          :team="analysis.team"
+          :weaknesses="shownAnalysis.weaknesses"
+          :weak-spots="shownAnalysis.weak_spots"
+          :score="shownAnalysis.score"
+          :team="shownAnalysis.team"
           @close="scoreOpen = false"
         />
       </m.div>
@@ -289,7 +315,7 @@ function undo() {
       @pick="add"
       @info="shown = $event"
     />
-    <AddFlash />
+    <FlightLayer />
   </div>
   </MotionConfig>
   </LazyMotion>

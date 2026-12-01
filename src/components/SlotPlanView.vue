@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { AnimatePresence, m } from "motion-v";
 import { computed, reactive, watch } from "vue";
+import type { AddOrigin } from "../flight";
 import type { EvolutionNode, Pokemon, SlotPlan } from "../api";
 import { evolutionLines } from "../evolution";
 import PickPill from "./PickPill.vue";
 import TypeBadge from "./TypeBadge.vue";
 
-const props = defineProps<{ plan: SlotPlan; chains: EvolutionNode[]; teamIds: number[] }>();
-defineEmits<{ pick: [id: number] }>();
+const props = defineProps<{ plan: SlotPlan; chains: EvolutionNode[]; teamIds: number[]; taken: Set<number> }>();
+defineEmits<{ pick: [id: number, origin?: AddOrigin] }>();
 
 const FIRST_LINES = 8;
 const open = reactive(new Set<number>());
@@ -53,15 +54,16 @@ const slots = computed(() =>
           <!-- 후보가 들어가거나 새로 계산될 때 나머지 알약이 부드럽게 자리를 옮긴다 -->
           <AnimatePresence v-if="lines.length" as="ul" mode="popLayout" :initial="false" class="flex flex-wrap gap-2.5">
             <m.li
-              v-for="line in open.has(i) ? lines : lines.slice(0, FIRST_LINES)"
+              v-for="(line, idx) in open.has(i) ? lines : lines.slice(0, FIRST_LINES)"
               :key="line[0]!.id"
               layout
+              :class="line.some((p) => taken.has(p.id)) ? 'pointer-events-none' : ''"
               :initial="{ opacity: 0, scale: 0.9 }"
-              :animate="{ opacity: 1, scale: 1 }"
+              :animate="line.some((p) => taken.has(p.id)) ? { opacity: 0, scale: 0.85 } : { opacity: 1, scale: 1 }"
               :exit="{ opacity: 0, scale: 0.9 }"
-              :transition="{ type: 'spring', stiffness: 420, damping: 36 }"
+              :transition="{ type: 'spring', stiffness: 420, damping: 36, layout: { type: 'spring', stiffness: 380, damping: 36, delay: idx * 0.04 } }"
             >
-              <PickPill :line="line" :disabled="line.some((p) => teamIds.includes(p.id))" @pick="$emit('pick', $event)" />
+              <PickPill :line="line" :disabled="line.some((p) => teamIds.includes(p.id))" @pick="(id, origin) => $emit('pick', id, origin)" />
             </m.li>
           </AnimatePresence>
           <p v-else class="text-sm text-zinc-500">넣을 수 있는 포켓몬이 없어요.</p>
