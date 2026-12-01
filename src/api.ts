@@ -13,15 +13,25 @@ export interface EvolutionNode {
   evolves_to: EvolutionNode[];
 }
 
+/** 한 팀원이 어떤 공격 타입을 받는 배율. 서버가 주면 "왜 약한가요"에 팀원별 칩으로 보여 준다. */
+export interface Contribution {
+  pokemon_id: number;
+  multiplier: number;
+}
+
 export interface WeaknessRow {
   attack_type: string;
   weak_weight: number;
   resist_weight: number;
+  weak_by?: Contribution[];
+  resist_by?: Contribution[];
 }
 
 export interface SlotItem {
   slot_types: string[];
   covers: string[];
+  /** 이 자리를 채우면 새로 약점이 되는 타입. 서버가 주면 "새 약점"으로 보여 준다. */
+  opens?: string[];
   spot_increase_if_removed: number;
   picks: Pokemon[];
 }

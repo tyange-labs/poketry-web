@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
 import { analyze, fetchEvolutions, fetchPokedex, type Analysis, type EvolutionNode, type Pokemon } from "./api";
 import { chainOf } from "./evolution";
+import type { EntryStats } from "./score";
 import { addMember, MAX_TEAM, parseTeam, replaceMember, teamSearch } from "./team";
+import AddFlash from "./components/AddFlash.vue";
 import EvolutionDialog from "./components/EvolutionDialog.vue";
 import MemberSwapList from "./components/MemberSwapList.vue";
 import PokemonPicker from "./components/PokemonPicker.vue";
+import ScoreDetail from "./components/ScoreDetail.vue";
 import SlotPlanView from "./components/SlotPlanView.vue";
-import EntryBar, { type EntryStats } from "./components/EntryBar.vue";
-import SturdyTypes from "./components/SturdyTypes.vue";
-import WeaknessTable from "./components/WeaknessTable.vue";
+import TeamGrid from "./components/TeamGrid.vue";
+import Verdict from "./components/Verdict.vue";
+import WhyWeak from "./components/WhyWeak.vue";
 
 const pokedex = shallowRef<Pokemon[]>([]);
 const chains = shallowRef<EvolutionNode[]>([]);
@@ -25,6 +28,13 @@ const undoStack = ref<number[][]>([]);
 const previous = shallowRef<EntryStats | null>(null);
 const changedId = ref<number | null>(null);
 
+// 좁은 화면: 포켓몬 고르기는 아래에서 올라오는 시트, 점수는 한 화면 더. 넓은 화면에서는 세 열로 나란히.
+const sheetOpen = ref(false);
+const scoreOpen = ref(false);
+const desktop = ref(false);
+let query: MediaQueryList | null = null;
+const syncDesktop = () => (desktop.value = !!query?.matches);
+
 const byId = computed(() => new Map(pokedex.value.map((p) => [p.id, p])));
 const formsBySpecies = computed(() => {
   const map = new Map<number, Pokemon[]>();
@@ -37,8 +47,19 @@ const shownChain = computed(() => (shown.value ? chainOf(chains.value, shown.val
 const stats = computed<EntryStats | null>(() =>
   analysis.value && teamIds.value.length ? { weakSpots: analysis.value.weak_spots, score: analysis.value.score } : null,
 );
+const overlayOpen = computed(() => (sheetOpen.value || scoreOpen.value) && !desktop.value);
+
+function onKey(e: KeyboardEvent) {
+  if (e.key !== "Escape" || shown.value) return;
+  sheetOpen.value = false;
+  scoreOpen.value = false;
+}
 
 onMounted(async () => {
+  query = matchMedia("(min-width: 1024px)");
+  syncDesktop();
+  query.addEventListener("change", syncDesktop);
+  window.addEventListener("keydown", onKey);
   try {
     const [dex, evo] = await Promise.all([fetchPokedex(), fetchEvolutions()]);
     pokedex.value = dex;
@@ -49,6 +70,16 @@ onMounted(async () => {
     loadError.value = e instanceof Error ? e.message : String(e);
   }
 });
+onUnmounted(() => {
+  query?.removeEventListener("change", syncDesktop);
+  window.removeEventListener("keydown", onKey);
+});
+
+// 시트·점수 화면이 열려 있으면 뒤 화면이 같이 스크롤되지 않게 한다.
+watch(overlayOpen, (open) => (document.body.style.overflow = open ? "hidden" : ""));
+watch(desktop, (d) => {
+  if (d) sheetOpen.value = scoreOpen.value = false;
+});
 
 let controller: AbortController | null = null;
 watch(teamIds, async (ids) => {
@@ -58,6 +89,7 @@ watch(teamIds, async (ids) => {
   if (!ids.length) {
     analysis.value = null;
     analyzing.value = false;
+    scoreOpen.value = false;
     return;
   }
   const mine = (controller = new AbortController());
@@ -105,77 +137,113 @@ function undo() {
 </script>
 
 <template>
-  <div class="mx-auto max-w-6xl px-4 pt-6 pb-48">
-    <header class="mb-6">
-      <h1 class="text-2xl font-bold tracking-tight">poketry</h1>
-      <p class="mt-1 text-sm text-zinc-500">포켓몬 레전드 Z-A 엔트리의 타입 약점을 찾고, 보완할 포켓몬을 추천해요.</p>
+  <div class="mx-auto max-w-300 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-40 lg:pb-16">
+    <header class="mb-2 flex items-center justify-between">
+      <h1 class="px-1 pt-1 text-[2.125rem] leading-tight font-bold tracking-tight">poketry</h1>
+      <div class="flex">
+        <button
+          v-if="undoStack.length"
+          type="button"
+          class="min-h-11 px-3 text-[17px] text-(--accent)"
+          @click="undo"
+        >
+          되돌리기
+        </button>
+        <button v-if="team.length" type="button" class="min-h-11 px-3 text-[17px] text-zinc-500" @click="clear">비우기</button>
+      </div>
     </header>
 
     <p v-if="loadError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
       도감을 불러오지 못했어요: {{ loadError }}
     </p>
-    <p v-else-if="!ready" class="text-sm text-zinc-400">도감을 불러오는 중…</p>
+    <p v-else-if="!ready" class="px-1 text-sm text-zinc-500">도감을 불러오는 중…</p>
 
-    <main v-else class="space-y-8">
-      <p v-if="analyzeError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
-        분석하지 못했어요: {{ analyzeError }}
-      </p>
+    <main v-else class="mt-4 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <!-- 결과: 엔트리 → 약점 → 왜 → 채우려면 -->
+      <div class="space-y-7">
+        <TeamGrid :team="team" :changed-id="changedId" @remove="remove" @info="shown = $event" @add="sheetOpen = true" />
 
-      <div
-        v-if="teamIds.length && analysis"
-        class="grid gap-6 transition-opacity lg:grid-cols-[minmax(0,1fr)_18rem]"
-        :class="analyzing ? 'opacity-50' : ''"
-        :aria-busy="analyzing"
-      >
-        <WeaknessTable :weaknesses="analysis.weaknesses" :weak-spots="analysis.weak_spots" :score="analysis.score" />
-        <SturdyTypes :weaknesses="analysis.weaknesses" />
+        <p v-if="analyzeError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
+          분석하지 못했어요: {{ analyzeError }}
+        </p>
+        <p v-if="!teamIds.length" class="px-1 text-[15px] leading-relaxed text-zinc-500">
+          포켓몬을 추가하면 약점과 추천이 나와요.
+        </p>
+        <div v-else-if="analysis && stats" class="space-y-7 transition-opacity" :class="analyzing ? 'opacity-50' : ''" :aria-busy="analyzing">
+          <div>
+            <Verdict :weaknesses="analysis.weaknesses" :stats="stats" :previous="previous" @score="scoreOpen = true" />
+          </div>
+          <WhyWeak :weaknesses="analysis.weaknesses" :weak-spots="analysis.weak_spots" :team="analysis.team" />
+          <SlotPlanView v-if="analysis.plan" :plan="analysis.plan" :chains="chains" :team-ids="teamIds" @pick="add" />
+          <MemberSwapList
+            v-else
+            :members="analysis.member_swaps ?? []"
+            :spot-count="analysis.weak_spots.length"
+            :team-size="teamIds.length"
+            @swap="swap"
+            @info="shown = $event"
+          />
+        </div>
       </div>
 
-      <div class="grid gap-8 lg:grid-cols-2">
-        <div class="space-y-6">
+      <!-- 포켓몬 고르기: 좁은 화면에서는 시트, 넓은 화면에서는 가운데 열 -->
+      <div v-if="sheetOpen" class="fixed inset-0 z-20 bg-black/40 lg:hidden" @click="sheetOpen = false" />
+      <aside
+        class="fixed inset-x-0 top-24 bottom-0 z-30 flex flex-col rounded-t-2xl bg-zinc-50 shadow-2xl transition-transform duration-300 lg:sticky lg:top-4 lg:z-auto lg:max-h-[calc(100vh-2rem)] lg:translate-y-0 lg:overflow-y-auto lg:rounded-none lg:bg-transparent lg:shadow-none dark:bg-zinc-950"
+        :class="sheetOpen ? 'translate-y-0' : 'translate-y-full'"
+        :inert="!sheetOpen && !desktop"
+        aria-label="포켓몬 추가"
+      >
+        <div class="flex shrink-0 flex-col lg:hidden">
+          <i class="mx-auto mt-1.5 h-1.25 w-9 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+          <div class="flex min-h-11 items-center justify-between px-2">
+            <span class="w-16" />
+            <span class="font-semibold">포켓몬 추가</span>
+            <button type="button" class="min-h-11 w-16 text-[17px] text-(--accent)" @click="sheetOpen = false">닫기</button>
+          </div>
+        </div>
+        <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:overflow-visible lg:p-0">
           <PokemonPicker :all="pokedex" :team-ids="teamIds" @pick="add" @info="shown = $event" />
         </div>
+      </aside>
 
-        <div class="space-y-6 transition-opacity" :class="analyzing ? 'opacity-50' : ''" :aria-busy="analyzing">
-          <div
-            v-if="!teamIds.length"
-            class="rounded-2xl border-2 border-dashed border-zinc-200 p-8 text-center text-sm leading-relaxed text-zinc-400 dark:border-zinc-800"
-          >
-            왼쪽에서 포켓몬을 골라 팀을 만들면<br />공격 타입별 약점과 추천이 나와요.
-          </div>
-          <template v-else-if="analysis">
-            <SlotPlanView v-if="analysis.plan" :plan="analysis.plan" :team-ids="teamIds" @pick="add" @info="shown = $event" />
-            <MemberSwapList
-              v-else
-              :members="analysis.member_swaps ?? []"
-              :spot-count="analysis.weak_spots.length"
-              :team-size="teamIds.length"
-              @swap="swap"
-              @info="shown = $event"
-            />
-          </template>
-        </div>
+      <!-- 점수: 좁은 화면에서는 아래 한 화면 더, 넓은 화면에서는 오른쪽 열 -->
+      <div v-if="analysis && teamIds.length" class="hidden lg:block">
+        <ScoreDetail :weaknesses="analysis.weaknesses" :weak-spots="analysis.weak_spots" :score="analysis.score" :team="analysis.team" />
       </div>
     </main>
 
-    <footer class="mt-12 text-xs leading-relaxed text-zinc-400">
+    <footer class="mt-12 px-1 text-xs leading-relaxed text-zinc-500">
       비공식 팬 도구예요. 포켓몬 이미지는 <a class="underline" href="https://github.com/PokeAPI/sprites">PokeAPI/sprites</a>에서 가져오며,
       Pokémon © Nintendo · Creatures · GAME FREAK.
     </footer>
 
-    <EntryBar
+    <div
       v-if="ready"
-      :team="team"
-      :stats="stats"
-      :previous="previous"
-      :changed-id="changedId"
-      :analyzing="analyzing"
-      :can-undo="undoStack.length > 0"
-      @remove="remove"
-      @info="shown = $event"
-      @undo="undo"
-      @clear="clear"
-    />
+      class="fixed inset-x-0 bottom-0 z-10 bg-zinc-50/85 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] ring-1 ring-zinc-200 backdrop-blur-xl lg:hidden dark:bg-zinc-950/85 dark:ring-zinc-800"
+    >
+      <button
+        type="button"
+        class="h-12.5 w-full rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white active:opacity-80 dark:text-zinc-950"
+        @click="sheetOpen = true"
+      >
+        {{ full ? "엔트리가 가득 찼어요" : "포켓몬 추가" }}
+      </button>
+    </div>
+
+    <div
+      v-if="scoreOpen && analysis && teamIds.length"
+      class="fixed inset-0 z-30 overflow-y-auto bg-zinc-50 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-10 lg:hidden dark:bg-zinc-950"
+    >
+      <ScoreDetail
+        back
+        :weaknesses="analysis.weaknesses"
+        :weak-spots="analysis.weak_spots"
+        :score="analysis.score"
+        :team="analysis.team"
+        @close="scoreOpen = false"
+      />
+    </div>
 
     <EvolutionDialog
       v-if="shown"
@@ -188,5 +256,6 @@ function undo() {
       @pick="add"
       @info="shown = $event"
     />
+    <AddFlash />
   </div>
 </template>

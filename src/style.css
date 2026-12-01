@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard Variable", Pretendard, system-ui, sans-serif;
 
   /* 차가운 슬레이트 중립색. 색은 상태(약점·아슬아슬·안정)와 타입 점에만 쓴다. */
   --color-zinc-50: var(--color-slate-50);
@@ -19,9 +19,21 @@
 
 :root {
   color-scheme: light dark;
+  --accent: #0b5fff; /* 누르는 것(링크·버튼·선택)에만 쓰는 파랑. 상태색(약점·안정)과 겹치지 않는다 */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #6ea1ff;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
+  -webkit-tap-highlight-color: transparent;
   @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
 }
 
