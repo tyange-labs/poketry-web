@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { AnimatePresence, m } from "motion-v";
 import { reactive, watch } from "vue";
 import type { EvolutionNode, MemberSwaps, Pokemon, SwapOption } from "../api";
 import { evolutionLines } from "../evolution";
 import PickPill from "./PickPill.vue";
+import PokeSprite from "./PokeSprite.vue";
 import TypeBadge from "./TypeBadge.vue";
 
 const props = defineProps<{ members: MemberSwaps[]; spotCount: number; teamSize: number; score: number; chains: EvolutionNode[]; teamIds: number[] }>();
@@ -47,25 +49,42 @@ function toggle<T>(set: Set<T>, key: T) {
     >
       한 마리만 바꿔서는 약점이 줄지 않아요.
     </p>
-    <ol class="space-y-3">
-      <li
-        v-for="m in members"
-        :key="m.remove.id"
+    <AnimatePresence as="ol" mode="popLayout" :initial="false" class="space-y-3">
+      <m.li
+        v-for="mem in members"
+        :key="mem.remove.id"
+        layout
+        :initial="{ opacity: 0, y: 12 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :exit="{ opacity: 0, scale: 0.96 }"
+        :transition="{ type: 'spring', stiffness: 400, damping: 34 }"
         class="rounded-2xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900"
       >
-        <button type="button" class="flex items-center gap-2 text-left" title="진화 계통 보기" @click="$emit('info', m.remove)">
-          <PokeSprite :pokemon="m.remove" :size="44" />
+        <m.button
+          type="button"
+          class="flex items-center gap-2 text-left"
+          title="진화 계통 보기"
+          :while-tap="{ scale: 0.97 }"
+          :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+          @click="$emit('info', mem.remove)"
+        >
+          <PokeSprite :pokemon="mem.remove" :size="44" />
           <span class="text-sm">
-            <span class="font-semibold">{{ m.remove.name }}</span>을(를) 빼면
-            <span v-if="(m.options[0]?.spot_count ?? spotCount) < spotCount" class="text-zinc-500">약점 {{ spotCount }} → 최소 {{ m.options[0]?.spot_count }}</span>
-            <span v-else class="text-zinc-500 tabular-nums">점수 {{ score }} → 최대 {{ m.options[0]?.score }}</span>
+            <span class="font-semibold">{{ mem.remove.name }}</span>을(를) 빼면
+            <span v-if="(mem.options[0]?.spot_count ?? spotCount) < spotCount" class="text-zinc-500">약점 {{ spotCount }} → 최소 {{ mem.options[0]?.spot_count }}</span>
+            <span v-else class="text-zinc-500 tabular-nums">점수 {{ score }} → 최대 {{ mem.options[0]?.score }}</span>
           </span>
-        </button>
+        </m.button>
 
-        <ul class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
-          <li
-            v-for="o in openMembers.has(m.remove.id) ? m.options : m.options.slice(0, FIRST_OPTIONS)"
+        <AnimatePresence as="ul" mode="popLayout" :initial="false" class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
+          <m.li
+            v-for="o in openMembers.has(mem.remove.id) ? mem.options : mem.options.slice(0, FIRST_OPTIONS)"
             :key="o.types.join('/')"
+            layout
+            :initial="{ opacity: 0, y: -8 }"
+            :animate="{ opacity: 1, y: 0 }"
+            :exit="{ opacity: 0 }"
+            :transition="{ type: 'spring', stiffness: 400, damping: 36 }"
             class="py-2"
           >
             <div class="flex flex-wrap items-center gap-1 text-xs">
@@ -82,35 +101,43 @@ function toggle<T>(set: Set<T>, key: T) {
                 <TypeBadge v-for="t in o.opens" :key="t" :type="t" small />
               </template>
             </div>
-            <ul class="mt-2 flex flex-wrap gap-2.5">
-              <li
-                v-for="line in openOptions.has(`${m.remove.id}:${o.types.join('/')}`) ? linesOf(o) : linesOf(o).slice(0, FIRST_POKEMON)"
+            <AnimatePresence as="ul" mode="popLayout" :initial="false" class="mt-2 flex flex-wrap gap-2.5">
+              <m.li
+                v-for="(line, idx) in openOptions.has(`${mem.remove.id}:${o.types.join('/')}`) ? linesOf(o) : linesOf(o).slice(0, FIRST_POKEMON)"
                 :key="line[0]!.id"
+                layout
+                :initial="{ opacity: 0, scale: 0.9 }"
+                :animate="{ opacity: 1, scale: 1 }"
+                :exit="{ opacity: 0, scale: 0.9 }"
+                :transition="{ type: 'spring', stiffness: 420, damping: 36, layout: { type: 'spring', stiffness: 380, damping: 36, delay: Math.max(0, idx - FIRST_POKEMON) * 0.04 } }"
               >
-                <PickPill :line="line" @pick="(id) => $emit('swap', m.remove.id, id)" />
-              </li>
-              <li v-if="linesOf(o).length > FIRST_POKEMON" class="flex items-center">
-                <button
-                  type="button"
-                  class="min-h-11 rounded-full px-3 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                  @click="toggle(openOptions, `${m.remove.id}:${o.types.join('/')}`)"
-                >
-                  {{ openOptions.has(`${m.remove.id}:${o.types.join("/")}`) ? "접기" : `외 ${linesOf(o).length - FIRST_POKEMON}개` }}
-                </button>
-              </li>
-            </ul>
-          </li>
-        </ul>
-        <button
-          v-if="m.options.length > FIRST_OPTIONS"
+                <PickPill :line="line" @pick="(id) => $emit('swap', mem.remove.id, id)" />
+              </m.li>
+            </AnimatePresence>
+            <m.button
+              v-if="linesOf(o).length > FIRST_POKEMON"
+              type="button"
+              class="mt-1 min-h-11 rounded-full px-3 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              :while-tap="{ scale: 0.94 }"
+              :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+              @click="toggle(openOptions, `${mem.remove.id}:${o.types.join('/')}`)"
+            >
+              {{ openOptions.has(`${mem.remove.id}:${o.types.join("/")}`) ? "접기" : `외 ${linesOf(o).length - FIRST_POKEMON}개` }}
+            </m.button>
+          </m.li>
+        </AnimatePresence>
+        <m.button
+          v-if="mem.options.length > FIRST_OPTIONS"
           type="button"
           class="mt-1 w-full rounded-xl py-1.5 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-          @click="toggle(openMembers, m.remove.id)"
+          :while-tap="{ scale: 0.97 }"
+          :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+          @click="toggle(openMembers, mem.remove.id)"
         >
-          {{ openMembers.has(m.remove.id) ? "접기" : `다른 타입 조합 ${m.options.length - FIRST_OPTIONS}개 더 보기` }}
-        </button>
-      </li>
-    </ol>
+          {{ openMembers.has(mem.remove.id) ? "접기" : `다른 타입 조합 ${mem.options.length - FIRST_OPTIONS}개 더 보기` }}
+        </m.button>
+      </m.li>
+    </AnimatePresence>
     <p v-if="members.length && members.length < teamSize" class="mt-2 text-xs text-zinc-400">
       다른 팀원은 바꿔도 약점이 줄지 않아요.
     </p>

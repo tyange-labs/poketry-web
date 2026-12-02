@@ -14,7 +14,21 @@ const empty = computed(() => MAX_TEAM - props.team.length);
 <template>
   <section aria-label="내 엔트리">
     <h2 class="mb-1.5 flex items-baseline justify-between px-4 text-[13px] font-medium text-zinc-500">
-      <span>내 엔트리</span><span class="tabular-nums">{{ team.length - pending.size }}/{{ MAX_TEAM }}</span>
+      <span>내 엔트리</span>
+      <span class="inline-flex tabular-nums">
+        <!-- 마릿수가 바뀌면 숫자가 위아래로 굴러서 바뀐다 -->
+        <AnimatePresence mode="popLayout" :initial="false">
+          <m.span
+            :key="team.length - pending.size"
+            :initial="{ y: 10, opacity: 0 }"
+            :animate="{ y: 0, opacity: 1 }"
+            :exit="{ y: -10, opacity: 0 }"
+            :transition="{ type: 'spring', stiffness: 520, damping: 32 }"
+            >{{ team.length - pending.size }}</m.span
+          >
+        </AnimatePresence>
+        <span>/{{ MAX_TEAM }}</span>
+      </span>
     </h2>
     <AnimatePresence as="ul" mode="popLayout" :initial="false" class="grid grid-cols-3 gap-2">
       <m.li
@@ -36,34 +50,50 @@ const empty = computed(() => MAX_TEAM - props.team.length);
           class="relative rounded-xl bg-white ring-1 transition-colors dark:bg-zinc-900"
           :class="p.id === changedId ? 'ring-2 ring-(--accent)' : 'ring-zinc-200 dark:ring-zinc-800'"
         >
-          <button
+          <!-- 방금 바뀐 칸은 테두리에서 파문이 한 번 퍼진다 -->
+          <m.span
+            v-if="p.id === changedId"
+            :key="`pulse-${p.id}`"
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-0 rounded-xl ring-2 ring-(--accent)"
+            :initial="{ opacity: 0.7, scale: 1 }"
+            :animate="{ opacity: 0, scale: 1.12 }"
+            :transition="{ duration: 0.7, ease: 'easeOut' }"
+          />
+          <m.button
             type="button"
             class="flex min-h-14 w-full flex-col items-start justify-center gap-0.5 rounded-xl px-2.5 py-2 pr-7 text-left"
             :title="`${p.name} 진화 계통 보기`"
+            :while-tap="{ scale: 0.96 }"
+            :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
             @click="$emit('info', p)"
           >
             <span class="w-full truncate text-[15px] font-semibold">{{ p.name }}</span>
             <span class="flex flex-wrap gap-x-2"><TypeBadge v-for="t in p.types" :key="t" :type="t" small /></span>
-          </button>
-          <button
+          </m.button>
+          <m.button
             type="button"
             class="absolute top-0 right-0 flex size-11 items-start justify-end p-1.5 text-lg leading-none text-zinc-400 hover:text-red-500"
             :aria-label="`${p.name} 빼기`"
+            :while-tap="{ scale: 0.8, rotate: 90 }"
+            :transition="{ type: 'spring', stiffness: 600, damping: 24 }"
             @click="$emit('remove', p.id)"
           >
             ×
-          </button>
+          </m.button>
         </m.div>
       </m.li>
       <m.li v-for="n in empty" :key="`empty-${n}`" layout :data-team-slot="team.length + n - 1" :exit="{ opacity: 0 }" class="min-w-0">
-        <button
+        <m.button
           type="button"
           class="flex min-h-14 w-full items-center justify-center rounded-xl border-[1.5px] border-dashed border-zinc-400 text-2xl text-(--accent) lg:cursor-default dark:border-zinc-600"
           aria-label="포켓몬 추가"
+          :while-tap="{ scale: 0.94, borderColor: 'var(--accent)' }"
+          :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
           @click="$emit('add')"
         >
-          +
-        </button>
+          <m.span class="inline-block" :while-tap="{ rotate: 90, scale: 1.25 }" :transition="{ type: 'spring', stiffness: 500, damping: 18 }">+</m.span>
+        </m.button>
       </m.li>
     </AnimatePresence>
   </section>

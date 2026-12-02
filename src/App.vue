@@ -224,15 +224,36 @@ function undo() {
     <header class="mb-2 flex items-center justify-between">
       <h1 class="px-1 pt-1 text-[2.125rem] leading-tight font-bold tracking-tight">poketry</h1>
       <div class="flex">
-        <button
-          v-if="undoStack.length"
-          type="button"
-          class="min-h-11 px-3 text-[17px] whitespace-nowrap text-(--accent)"
-          @click="undo"
-        >
-          되돌리기
-        </button>
-        <button v-if="team.length" type="button" class="min-h-11 px-3 text-[17px] whitespace-nowrap text-zinc-500" @click="clear">비우기</button>
+        <AnimatePresence mode="popLayout" :initial="false">
+          <m.button
+            v-if="undoStack.length"
+            key="undo"
+            type="button"
+            class="min-h-11 px-3 text-[17px] whitespace-nowrap text-(--accent)"
+            :initial="{ opacity: 0, x: 12 }"
+            :animate="{ opacity: 1, x: 0 }"
+            :exit="{ opacity: 0, x: 12 }"
+            :while-tap="{ scale: 0.92 }"
+            :transition="{ type: 'spring', stiffness: 480, damping: 32 }"
+            @click="undo"
+          >
+            되돌리기
+          </m.button>
+          <m.button
+            v-if="team.length"
+            key="clear"
+            type="button"
+            class="min-h-11 px-3 text-[17px] whitespace-nowrap text-zinc-500"
+            :initial="{ opacity: 0, x: 12 }"
+            :animate="{ opacity: 1, x: 0 }"
+            :exit="{ opacity: 0, x: 12 }"
+            :while-tap="{ scale: 0.92 }"
+            :transition="{ type: 'spring', stiffness: 480, damping: 32 }"
+            @click="clear"
+          >
+            비우기
+          </m.button>
+        </AnimatePresence>
       </div>
     </header>
 
@@ -281,14 +302,26 @@ function undo() {
             @info="shown = $event"
           />
           <OffenseView v-if="shownAnalysis.offense" :offense="shownAnalysis.offense" />
-          <button
+          <m.button
             type="button"
-            class="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 text-[15px] font-medium whitespace-nowrap text-(--accent) ring-1 ring-zinc-200 transition-colors active:bg-zinc-50 dark:bg-zinc-900 dark:ring-zinc-800 dark:active:bg-zinc-800"
+            class="relative flex min-h-12 w-full items-center justify-center overflow-hidden rounded-xl bg-white px-4 text-[15px] font-medium whitespace-nowrap text-(--accent) ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800"
             :aria-label="copied ? '프롬프트를 복사했어요' : '엔트리를 LLM 질문용 프롬프트로 복사'"
+            :while-tap="{ scale: 0.97 }"
+            :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
             @click="copyPrompt"
           >
-            {{ copied ? "복사했어요 ✓" : "LLM에게 물어볼 프롬프트 복사" }}
-          </button>
+            <!-- 눌러서 복사되면 글이 위로 밀려 올라가며 바뀐다 -->
+            <AnimatePresence mode="popLayout" :initial="false">
+              <m.span
+                :key="copied ? 'done' : 'idle'"
+                :initial="{ y: 18, opacity: 0 }"
+                :animate="{ y: 0, opacity: 1 }"
+                :exit="{ y: -18, opacity: 0 }"
+                :transition="{ type: 'spring', stiffness: 500, damping: 32 }"
+                >{{ copied ? "복사했어요 ✓" : "LLM에게 물어볼 프롬프트 복사" }}</m.span
+              >
+            </AnimatePresence>
+          </m.button>
         </div>
       </div>
 
@@ -347,13 +380,25 @@ function undo() {
       v-if="ready"
       class="fixed inset-x-0 bottom-0 z-10 bg-zinc-50/85 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] ring-1 ring-zinc-200 backdrop-blur-xl lg:hidden dark:bg-zinc-950/85 dark:ring-zinc-800"
     >
-      <button
+      <m.button
         type="button"
-        class="h-12.5 w-full rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white active:opacity-80 dark:text-zinc-950"
+        class="h-12.5 w-full overflow-hidden rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white dark:text-zinc-950"
+        :while-tap="{ scale: 0.97, opacity: 0.85 }"
+        :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
         @click="sheetOpen = true"
       >
-        {{ full ? "엔트리가 가득 찼어요" : "포켓몬 추가" }}
-      </button>
+        <AnimatePresence mode="popLayout" :initial="false">
+          <m.span
+            :key="full ? 'full' : 'add'"
+            class="block"
+            :initial="{ y: 16, opacity: 0 }"
+            :animate="{ y: 0, opacity: 1 }"
+            :exit="{ y: -16, opacity: 0 }"
+            :transition="{ type: 'spring', stiffness: 500, damping: 32 }"
+            >{{ full ? "엔트리가 가득 찼어요" : "포켓몬 추가" }}</m.span
+          >
+        </AnimatePresence>
+      </m.button>
     </div>
 
     <AnimatePresence>
