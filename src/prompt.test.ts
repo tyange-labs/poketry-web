@@ -14,7 +14,7 @@ function analysis(team: Pokemon[], score: number, spots: string[]): Analysis {
     score,
     member_swaps: [],
     weak_fixes: spots.length
-      ? [{ weak_type: spots[0]!, weak_members: [6, 445], members: [{ remove: team[0]!, options: [{ types: ["강철", "페어리"], pokemon: [team[team.length - 1]!], weak_after: 0, spot_count: 1, fills: [spots[0]!, "물"], opens: ["불꽃"], resisting: ["강철"], multiplier: 0.5, effects: [{ type: "강철", multiplier: 0.5 }, { type: "페어리", multiplier: 0.5 }], weak_to: [{ type: "불꽃", multiplier: 4 }] }] }] }]
+      ? [{ weak_type: spots[0]!, danger: true, weak_members: [6, 445], members: [{ remove: team[0]!, options: [{ types: ["강철", "페어리"], pokemon: [team[team.length - 1]!], weak_after: 0, spot_count: 1, fills: [spots[0]!, "물"], opens: ["불꽃"], resisting: ["강철"], multiplier: 0.5, effects: [{ type: "강철", multiplier: 0.5 }, { type: "페어리", multiplier: 0.5 }], weak_to: [{ type: "불꽃", multiplier: 4 }] }] }] }]
       : [],
   };
 }
@@ -28,7 +28,7 @@ describe("프롬프트 복사", () => {
     expect(text).toContain("바위: 약점 3명 / 반감 1명 / 무효 0명");
     expect(text).toContain("강철/페어리 (한카리아스): 강철이(가) 바위을(를) 받아 냄");
     expect(text).toContain("바위 약점 2명 → 0명, 함께 해결 물, 새 위험 불꽃, 이 조합의 약점 불꽃×4");
-    expect(text).toContain("바위 (약점 2명: 리자몽, 한카리아스)");
+    expect(text).toContain("바위 [위험] (약점 2명: 리자몽, 한카리아스)");
     expect(text).not.toContain("점수");
     expect(text).toContain("## 질문");
   });
