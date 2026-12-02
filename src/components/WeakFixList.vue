@@ -106,15 +106,21 @@ function toggle(set: Set<string>, key: string) {
               >
                 <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                   <!-- 타입마다 알약으로 감싸고, 그 위험 타입을 줄여 받으면 ½, 아예 안 받으면 무효를 알약 안에 적는다 -->
-                  <span
-                    v-for="e in o.effects"
-                    :key="e.type"
-                    class="inline-flex items-center gap-1 rounded-full bg-zinc-100 py-0.5 pr-2 pl-1.5 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700"
-                    :title="e.multiplier < 1 ? `${fix.weak_type} 공격을 ${multiplierLabel(e.multiplier)}로 받아요` : undefined"
-                  >
-                    <TypeBadge :type="e.type" />
-                    <b v-if="e.multiplier < 1" class="font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">{{ multiplierLabel(e.multiplier) }}</b>
-                  </span>
+                  <template v-for="(e, i) in o.effects" :key="e.type">
+                    <span v-if="i" class="text-zinc-400" aria-hidden="true">×</span>
+                    <span
+                      class="inline-flex items-center gap-1 rounded-full bg-zinc-100 py-0.5 pr-2 pl-1.5 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700"
+                      :title="e.multiplier < 1 ? `${fix.weak_type} 공격을 ${multiplierLabel(e.multiplier)}로 받아요` : undefined"
+                    >
+                      <TypeBadge :type="e.type" />
+                      <b v-if="e.multiplier < 1" class="font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">{{ multiplierLabel(e.multiplier) }}</b>
+                    </span>
+                  </template>
+                  <!-- 복합 타입은 두 타입이 만난 결과 배율을 보여 준다 -->
+                  <template v-if="o.effects.length > 1">
+                    <span class="text-zinc-400" aria-hidden="true">=</span>
+                    <b class="font-semibold text-emerald-700 tabular-nums dark:text-emerald-400" :title="`두 타입이 만나 ${fix.weak_type} 공격을 ${multiplierLabel(o.multiplier)}로 받아요`">{{ multiplierLabel(o.multiplier) }}</b>
+                  </template>
                   <span v-if="o.opens.length" class="inline-flex items-center gap-1 text-red-600 dark:text-red-400" title="새로 위험해지는 타입">
                     <ShieldIcon kind="broken" :size="14" />+<TypeBadge v-for="t in o.opens" :key="t" :type="t" />
                   </span>
