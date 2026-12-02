@@ -108,6 +108,8 @@ export interface WeakFixOption {
   resisting: string[];
   /** 그 위험 타입에 대한 이 조합의 배율(0, 0.25, 0.5) */
   multiplier: number;
+  /** 들어오는 조합의 타입마다 그 위험 타입 공격을 받는 배율(0, 0.5, 1, 2). types와 같은 순서 */
+  effects: { type: string; multiplier: number }[];
   /** 이 조합이 2배 이상으로 맞는 공격 타입(새 포켓몬이 가져오는 약점), 심한 순 */
   weak_to: { type: string; multiplier: number }[];
 }

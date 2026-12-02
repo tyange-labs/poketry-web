@@ -2,7 +2,7 @@
 import { AnimatePresence, m } from "motion-v";
 import { computed, ref } from "vue";
 import type { WeaknessRow } from "../api";
-import { RISK_RULE, STATUS_LABEL, statusOf, type Status } from "../score";
+import { STATUS_LABEL, statusOf, type Status } from "../score";
 import TypeBadge from "./TypeBadge.vue";
 
 const props = defineProps<{ weaknesses: WeaknessRow[]; weakSpots: string[] }>();
@@ -92,6 +92,5 @@ const dot: Record<Status, string> = { weak: "bg-red-600 dark:bg-red-400", tie: "
       </m.button>
     </div>
 
-    <p class="mt-2 px-4 text-[12px] leading-relaxed text-zinc-500">{{ RISK_RULE }}</p>
   </section>
 </template>
