@@ -96,7 +96,23 @@ export interface ThreatRow {
   dex_weight: number;
 }
 
+export interface ThreatSwapOption {
+  types: string[];
+  pokemon: Pokemon[];
+  /** 바꾼 뒤 가장 위험한 공격 타입 조합이 한꺼번에 약하게 하는 팀원 수 */
+  worst: number;
+  /** 그 인원수에 이르는 조합 수(적을수록 좋다) */
+  at_worst: number;
+}
+
+export interface ThreatSwaps {
+  remove: Pokemon;
+  options: ThreatSwapOption[];
+}
+
 export interface Threats {
+  /** 지금 가장 위험한 공격 타입 조합이 한꺼번에 약하게 하는 팀원 수 */
+  worst: number;
   /** 팀에 가장 위험한 공격 타입 조합(위협받는 팀원이 많은 순) */
   danger: ThreatRow[];
   /** 아무도 약하지 않고 받아 내는 팀원이 많은 공격 타입 */
@@ -112,6 +128,7 @@ export interface Analysis {
   member_swaps?: MemberSwaps[];
   offense?: Offense;
   threats?: Threats;
+  threat_swaps?: ThreatSwaps[];
 }
 
 interface Envelope<T> {

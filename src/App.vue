@@ -16,6 +16,7 @@ import MemberSwapList from "./components/MemberSwapList.vue";
 import PokemonPicker from "./components/PokemonPicker.vue";
 import OffenseView from "./components/OffenseView.vue";
 import ScoreDetail from "./components/ScoreDetail.vue";
+import ThreatSwapList from "./components/ThreatSwapList.vue";
 import ThreatView from "./components/ThreatView.vue";
 import SlotPlanView from "./components/SlotPlanView.vue";
 import TeamGrid from "./components/TeamGrid.vue";
@@ -291,6 +292,16 @@ function undo() {
           </div>
           <WhyWeak :weaknesses="shownAnalysis.weaknesses" :weak-spots="shownAnalysis.weak_spots" :team="shownAnalysis.team" />
           <ThreatView v-if="shownAnalysis.threats" :threats="shownAnalysis.threats" :team="shownAnalysis.team" />
+          <ThreatSwapList
+            v-if="shownAnalysis.threats && shownAnalysis.threat_swaps?.length"
+            :swaps="shownAnalysis.threat_swaps"
+            :worst="shownAnalysis.threats.worst"
+            :team-size="shownAnalysis.team.length"
+            :chains="chains"
+            :team-ids="shownTeamIds"
+            @swap="swap"
+            @info="shown = $event"
+          />
           <SlotPlanView v-if="shownAnalysis.plan" :plan="shownAnalysis.plan" :chains="chains" :team-ids="shownTeamIds" :taken="taken" @pick="add" />
           <MemberSwapList
             v-else

@@ -52,6 +52,13 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null):
     lines.push("- 그 타입(두 타입이면 둘 다 쓰는 상대)의 기술 중 하나라도 2배 이상으로 맞는 팀원 수가 많은 순:");
     for (const r of th.danger.slice(0, 5)) lines.push(`  - ${r.attack.join(" + ")}: ${r.threatened.length}/${analysis.team.length}명 약함 (${who(r.threatened)})`);
     if (th.safe.length) lines.push(`- 잘 안 통하는 공격 타입: ${th.safe.slice(0, 4).map((r) => `${r.attack.join("+")}(받아 내는 팀원 ${r.resists.length}명)`).join(", ")}`);
+    if (analysis.threat_swaps?.length) {
+      lines.push(`- 위협을 줄이는 교체 후보(지금 가장 위험한 조합은 ${th.worst}/${analysis.team.length}명 약함, 빼는 팀원 → 들어올 타입 조합과 포켓몬):`);
+      for (const m of analysis.threat_swaps.slice(0, 4)) {
+        const o = m.options[0];
+        if (o) lines.push(`  - ${m.remove.name} → ${o.types.join("/")} (${o.pokemon.slice(0, 3).map((p) => p.name).join(", ")}): 가장 위험한 조합 ${o.worst}/${analysis.team.length}명`);
+      }
+    }
   }
 
   if (analysis.member_swaps?.length) {

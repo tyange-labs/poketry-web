@@ -13,7 +13,8 @@ function analysis(team: Pokemon[], score: number, spots: string[]): Analysis {
     weak_spots: spots,
     score,
     member_swaps: [],
-    threats: { danger: [{ attack: ["땅", "고스트"], threatened: [6, 445], resists: [], dex_weight: 6 }], safe: [] },
+    threats: { worst: 2, danger: [{ attack: ["땅", "고스트"], threatened: [6, 445], resists: [], dex_weight: 6 }], safe: [] },
+    threat_swaps: [{ remove: team[0], options: [{ types: ["강철", "페어리"], pokemon: [team[team.length - 1]!], worst: 1, at_worst: 3 }] }],
     offense: { hit_weight: 400, total_weight: 457, uncovered: [{ types: ["에스퍼"], weight: 16 }], members: [{ pokemon: team[0], hit_weight: 300, total_weight: 457, moves: [{ id: 89, name: "지진", type: "땅", class: "physical", power: 100, accuracy: 100, level: null, machine: "TM69", gain: 136 }] }] },
   };
 }
@@ -29,6 +30,7 @@ describe("프롬프트 복사", () => {
     expect(text).toContain("에스퍼 16");
     expect(text).toContain("지진[땅 100] +136");
     expect(text).toContain("땅 + 고스트: 2/2명 약함 (리자몽, 한카리아스)");
+    expect(text).toContain("리자몽 → 강철/페어리 (한카리아스): 가장 위험한 조합 1/2명");
     expect(text).toContain("## 질문");
   });
 
