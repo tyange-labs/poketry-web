@@ -67,14 +67,16 @@ const slots = computed(() =>
             </m.li>
           </AnimatePresence>
           <p v-else class="text-sm text-zinc-500">넣을 수 있는 포켓몬이 없어요.</p>
-          <button
+          <m.button
             v-if="lines.length > FIRST_LINES"
             type="button"
             class="mt-2 min-h-11 w-full rounded-xl text-sm text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            :while-tap="{ scale: 0.97 }"
+            :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
             @click="toggle(i)"
           >
             {{ open.has(i) ? "접기" : `${lines.length - FIRST_LINES}개 더 보기` }}
-          </button>
+          </m.button>
         </div>
       </li>
     </ol>

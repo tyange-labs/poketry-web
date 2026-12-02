@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { AnimatePresence, m } from "motion-v";
 import { computed, ref, watch } from "vue";
 import type { Pokemon } from "../api";
 import { filterPokemon } from "../search";
 import { MAX_TEAM } from "../team";
 import { TYPES, typeColor } from "../types";
+import AnimatedNumber from "./AnimatedNumber.vue";
 import TypeBadge from "./TypeBadge.vue";
 
 const props = defineProps<{ all: Pokemon[]; teamIds: number[] }>();
@@ -34,30 +36,34 @@ const full = computed(() => props.teamIds.length >= MAX_TEAM);
     </label>
 
     <div class="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 pb-1.5 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0" role="group" aria-label="타입으로 거르기">
-      <button
+      <m.button
         type="button"
-        class="inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-[15px] whitespace-nowrap"
+        class="inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-[15px] whitespace-nowrap transition-colors"
         :class="type === null ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-200/60 dark:bg-zinc-800'"
         :aria-pressed="type === null"
+        :while-tap="{ scale: 0.92 }"
+        :transition="{ type: 'spring', stiffness: 600, damping: 28 }"
         @click="type = null"
       >
         전체
-      </button>
-      <button
+      </m.button>
+      <m.button
         v-for="t in TYPES"
         :key="t"
         type="button"
-        class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[15px] whitespace-nowrap"
+        class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[15px] whitespace-nowrap transition-colors"
         :class="type === t ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-200/60 dark:bg-zinc-800'"
         :aria-pressed="type === t"
+        :while-tap="{ scale: 0.92 }"
+        :transition="{ type: 'spring', stiffness: 600, damping: 28 }"
         @click="type = type === t ? null : t"
       >
         <i class="size-2 rounded-full ring-1 ring-black/10 dark:ring-white/20" :style="{ backgroundColor: typeColor(t) }" />{{ t }}
-      </button>
+      </m.button>
     </div>
 
     <p class="mt-3 mb-1.5 flex justify-between px-4 text-[13px] font-medium text-zinc-500">
-      <span>{{ full ? "팀이 가득 찼어요. 빼고 고르세요" : "전체" }}</span><span class="tabular-nums">{{ results.length }}마리</span>
+      <span>{{ full ? "팀이 가득 찼어요. 빼고 고르세요" : "전체" }}</span><span class="inline-flex tabular-nums"><AnimatedNumber :value="results.length" />마리</span>
     </p>
     <ul class="divide-y divide-zinc-100 rounded-xl bg-white ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900 dark:ring-zinc-800">
       <li v-for="p in visible" :key="p.id" class="flex min-h-12 items-center gap-1 pl-4">
@@ -68,15 +74,27 @@ const full = computed(() => props.teamIds.length >= MAX_TEAM);
         <button type="button" class="min-h-11 px-2 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100" :aria-label="`${p.name} 진화 계통 보기`" @click="$emit('info', p)">
           계통
         </button>
-        <button
+        <m.button
           type="button"
           class="min-h-11 min-w-12 px-3 text-[15px] font-semibold text-(--accent) disabled:text-zinc-400"
           :disabled="full || teamIds.includes(p.id)"
           :aria-label="`${p.name} 팀에 넣기`"
+          :while-tap="full || teamIds.includes(p.id) ? undefined : { scale: 0.85 }"
+          :transition="{ type: 'spring', stiffness: 600, damping: 24 }"
           @click="$emit('pick', p.id)"
         >
-          {{ teamIds.includes(p.id) ? "✓" : "추가" }}
-        </button>
+          <AnimatePresence mode="popLayout" :initial="false">
+            <m.span
+              :key="teamIds.includes(p.id) ? 'in' : 'out'"
+              class="inline-block"
+              :initial="{ scale: 0.4, opacity: 0 }"
+              :animate="{ scale: 1, opacity: 1 }"
+              :exit="{ scale: 0.4, opacity: 0 }"
+              :transition="{ type: 'spring', stiffness: 600, damping: 20 }"
+              >{{ teamIds.includes(p.id) ? "✓" : "추가" }}</m.span
+            >
+          </AnimatePresence>
+        </m.button>
       </li>
     </ul>
     <button

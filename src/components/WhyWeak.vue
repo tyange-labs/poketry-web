@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AnimatePresence, m } from "motion-v";
 import { computed } from "vue";
 import type { Contribution, Pokemon, WeaknessRow } from "../api";
 import { multiplierLabel, sortedWeakSpots } from "../score";
@@ -21,8 +22,16 @@ const rows = computed(() => {
 <template>
   <section v-if="rows.length">
     <h2 class="mb-1.5 px-4 text-[13px] font-medium text-zinc-500">왜 약한가요</h2>
-    <div class="space-y-3">
-      <div v-for="r in rows" :key="r.type" class="divide-y divide-zinc-100 rounded-xl bg-white ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900 dark:ring-zinc-800">
+    <AnimatePresence as="div" mode="popLayout" :initial="false" class="space-y-3">
+      <m.div
+        v-for="r in rows"
+        :key="r.type"
+        layout
+        :initial="{ opacity: 0, y: 12 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :exit="{ opacity: 0, scale: 0.96 }"
+        :transition="{ type: 'spring', stiffness: 400, damping: 34 }"
+        class="divide-y divide-zinc-100 rounded-xl bg-white ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900 dark:ring-zinc-800">
         <div class="flex min-h-11 items-center px-4 py-2 font-semibold"><TypeBadge :type="r.type" size="lg" class="font-semibold" /></div>
         <div class="flex items-start gap-3 px-4 py-2.5">
           <span class="w-14 shrink-0 pt-1 text-[13px] text-zinc-600 dark:text-zinc-400"><span class="text-red-600 dark:text-red-400" aria-hidden="true">▼</span> 약함<template v-if="!r.weakBy.length"><b class="ml-1 tabular-nums">{{ r.row.weak_weight }}</b></template></span>
@@ -48,7 +57,7 @@ const rows = computed(() => {
             >
           </span>
         </div>
-      </div>
-    </div>
+      </m.div>
+    </AnimatePresence>
   </section>
 </template>
