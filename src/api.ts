@@ -56,6 +56,33 @@ export interface MemberSwaps {
   options: SwapOption[];
 }
 
+export interface MoveRec {
+  id: number;
+  name: string;
+  type: string;
+  class: "physical" | "special" | "status";
+  power: number | null;
+  accuracy: number | null;
+  level: number | null;
+  machine: string | null;
+  /** 앞에서 고른 기술에 더해 새로 효과적으로 치게 되는 도감 속 포켓몬 수. */
+  gain: number;
+}
+
+export interface MemberMoves {
+  pokemon: Pokemon;
+  moves: MoveRec[];
+  hit_weight: number;
+  total_weight: number;
+}
+
+export interface Offense {
+  hit_weight: number;
+  total_weight: number;
+  uncovered: { types: string[]; weight: number }[];
+  members: MemberMoves[];
+}
+
 export interface Analysis {
   team: Pokemon[];
   weaknesses: WeaknessRow[];
@@ -63,6 +90,7 @@ export interface Analysis {
   score: number;
   plan?: SlotPlan | null;
   member_swaps?: MemberSwaps[];
+  offense?: Offense;
 }
 
 interface Envelope<T> {
