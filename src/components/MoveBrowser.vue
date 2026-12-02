@@ -75,7 +75,6 @@ const totalDamaging = (id: number) => groupsOf(id).reduce((n, g) => n + g.damagi
               <p v-if="state(p.id)?.status === 'loading'" class="py-3 text-sm text-zinc-500">기술을 불러오는 중…</p>
               <p v-else-if="state(p.id)?.status === 'error'" class="py-3 text-sm text-red-600 dark:text-red-400">기술을 불러오지 못했어요.</p>
               <template v-else-if="groupsOf(p.id).length">
-                <p class="pb-1.5 text-[12px] text-zinc-500">타입을 누르면 그 타입의 기술이 나와요. <b class="font-medium">자속</b>은 이 포켓몬의 타입과 같은 타입이에요.</p>
                 <ul class="flex flex-wrap gap-1.5" role="group" aria-label="기술 타입">
                   <li v-for="g in groupsOf(p.id)" :key="g.type">
                     <m.button
