@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Analysis, Pokemon } from "./api";
+import type { Analysis, Pokemon, PokemonMoves } from "./api";
 import { buildPrompt } from "./prompt";
 
 const mon = (id: number, name: string, types: string[]): Pokemon => ({ id, species_id: id, name, types, capture_rate: 45 });
@@ -13,7 +13,9 @@ function analysis(team: Pokemon[], score: number, spots: string[]): Analysis {
     weak_spots: spots,
     score,
     member_swaps: [],
-    offense: { hit_weight: 400, total_weight: 457, uncovered: [{ types: ["에스퍼"], weight: 16 }], members: [{ pokemon: team[0], hit_weight: 300, total_weight: 457, moves: [{ id: 89, name: "지진", type: "땅", class: "physical", power: 100, accuracy: 100, level: null, machine: "TM69", gain: 136 }] }] },
+    weak_fixes: spots.length
+      ? [{ weak_type: spots[0]!, weak_members: [6, 445], members: [{ remove: team[0]!, options: [{ types: ["강철", "페어리"], pokemon: [team[team.length - 1]!], weak_after: 0, spot_count: 1, fills: [spots[0]!, "물"], opens: ["불꽃"] }] }] }]
+      : [],
   };
 }
 
@@ -24,10 +26,20 @@ describe("프롬프트 복사", () => {
     expect(text).toContain("2. 한카리아스(드래곤/땅)");
     expect(text).toContain("점수: 12");
     expect(text).toContain("바위: 약점 3명 / 반감 1명 / 무효 0명 → 타입 점수 -10");
-    expect(text).toContain("457마리 중 400마리(88%)");
-    expect(text).toContain("에스퍼 16");
-    expect(text).toContain("지진[땅 100] +136");
+    expect(text).toContain("바위 약점 2명 → 0명, 함께 해결 물, 새 위험 불꽃");
+    expect(text).toContain("바위 (약점 2명: 리자몽, 한카리아스)");
+    expect(text).not.toContain("점수 41");
     expect(text).toContain("## 질문");
+  });
+
+  it("배울 수 있는 기술 타입을 팀원별로 넣는다", () => {
+    const moves = new Map<number, PokemonMoves>([
+      [6, { pokemon_id: 6, groups: [{ type: "불꽃", own: true, damaging: 12, moves: [] }, { type: "땅", own: false, damaging: 5, moves: [] }, { type: "노말", own: false, damaging: 0, moves: [] }] }],
+    ]);
+    const text = buildPrompt(analysis([zard, venu], 12, ["바위"]), null, moves);
+    expect(text).toContain("리자몽: 불꽃(자속) 12, 땅 5");
+    expect(text).not.toContain("노말");
+    expect(buildPrompt(analysis([zard], 12, ["바위"]))).not.toContain("배울 수 있는 기술");
   });
 
   it("약점이 없으면 없다고 쓴다", () => {

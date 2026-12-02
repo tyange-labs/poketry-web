@@ -93,6 +93,60 @@ export interface Offense {
   members: MemberMoves[];
 }
 
+export interface WeakFixOption {
+  types: string[];
+  pokemon: Pokemon[];
+  /** 바꾼 뒤 그 타입에 약점인 팀원 수 */
+  weak_after: number;
+  /** 바꾼 뒤 위험 타입 수 */
+  spot_count: number;
+  /** 지금은 위험 타입인데 바꾸면 위험이 아니게 되는 타입 */
+  fills: string[];
+  /** 지금은 아닌데 바꾸면 새로 위험해지는 타입 */
+  opens: string[];
+}
+
+export interface WeakFixMember {
+  /** 빠지는 팀원(그 타입에 약점인 팀원) */
+  remove: Pokemon;
+  options: WeakFixOption[];
+}
+
+export interface WeakFix {
+  weak_type: string;
+  /** 그 타입에 약점인 팀원(포켓몬 id) */
+  weak_members: number[];
+  members: WeakFixMember[];
+}
+
+export interface LearnMove {
+  id: number;
+  name: string;
+  type: string;
+  class: "physical" | "special" | "status";
+  power: number | null;
+  accuracy: number | null;
+  pp: number;
+  /** 레벨업으로 배우면 그 레벨 */
+  level: number | null;
+  /** 기술머신으로 배우면 머신 이름(예: TM69) */
+  machine: string | null;
+}
+
+export interface MoveTypeGroup {
+  type: string;
+  /** 이 포켓몬의 타입과 같은 타입(자속)인가 */
+  own: boolean;
+  /** 피해를 주는 기술 수(변화기 제외) */
+  damaging: number;
+  moves: LearnMove[];
+}
+
+export interface PokemonMoves {
+  pokemon_id: number;
+  groups: MoveTypeGroup[];
+}
+
 export interface Analysis {
   team: Pokemon[];
   weaknesses: WeaknessRow[];
@@ -101,6 +155,7 @@ export interface Analysis {
   plan?: SlotPlan | null;
   member_swaps?: MemberSwaps[];
   offense?: Offense;
+  weak_fixes?: WeakFix[];
 }
 
 interface Envelope<T> {
@@ -122,6 +177,20 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export async function fetchPokedex(): Promise<Pokemon[]> {
   return (await request<{ pokemon: Pokemon[] }>("/poketry/pokedex")).pokemon;
+}
+
+const movesCache = new Map<number, Promise<PokemonMoves>>();
+/** 포켓몬이 배울 수 있는 기술(타입별). 같은 포켓몬은 한 번만 받는다. */
+export function fetchMoves(id: number): Promise<PokemonMoves> {
+  let cached = movesCache.get(id);
+  if (!cached) {
+    cached = request<PokemonMoves>(`/poketry/pokedex/${id}/moves`).catch((e) => {
+      movesCache.delete(id);
+      throw e;
+    });
+    movesCache.set(id, cached);
+  }
+  return cached;
 }
 
 export async function fetchEvolutions(): Promise<EvolutionNode[]> {
