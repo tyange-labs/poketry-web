@@ -2,17 +2,16 @@
 import { AnimatePresence, m } from "motion-v";
 import { computed, ref } from "vue";
 import type { WeaknessRow } from "../api";
-import { STATUS_LABEL, statusOf, type Status } from "../score";
+import { RISK_RULE, STATUS_LABEL, statusOf, type Status } from "../score";
 import TypeBadge from "./TypeBadge.vue";
 
-const props = defineProps<{ weaknesses: WeaknessRow[]; weakSpots: string[]; score: number }>();
-defineEmits<{ score: [] }>();
+const props = defineProps<{ weaknesses: WeaknessRow[]; weakSpots: string[] }>();
 
 const ORDER: Record<Status, number> = { weak: 0, tie: 1, ok: 2 };
 const rows = computed(() =>
   props.weaknesses
     .map((w, i) => ({ w, i, status: statusOf(w, props.weakSpots) }))
-    .sort((a, b) => ORDER[a.status] - ORDER[b.status] || b.w.weak_count - a.w.weak_count || a.w.points - b.w.points || a.i - b.i),
+    .sort((a, b) => ORDER[a.status] - ORDER[b.status] || b.w.weak_count - a.w.weak_count || a.w.resist_count + a.w.immune_count - (b.w.resist_count + b.w.immune_count) || a.i - b.i),
 );
 // 약점인 팀원이 한 명이라도 있는 타입만 먼저 보여 주고, 나머지는 접어 둔다.
 const shown = computed(() => rows.value.filter((r) => r.w.weak_count > 0));
@@ -93,16 +92,6 @@ const dot: Record<Status, string> = { weak: "bg-red-600 dark:bg-red-400", tie: "
       </m.button>
     </div>
 
-    <m.button
-      type="button"
-      class="mt-3 flex min-h-11 w-full items-center gap-3 rounded-xl bg-white px-4 text-left ring-1 ring-zinc-200 lg:hidden dark:bg-zinc-900 dark:ring-zinc-800"
-      :while-tap="{ scale: 0.98 }"
-      :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
-      @click="$emit('score')"
-    >
-      <span class="flex-1 text-[15px] text-zinc-600 dark:text-zinc-400">점수 보기</span>
-      <span class="font-semibold tabular-nums">{{ score }}</span>
-      <span class="text-lg leading-none text-zinc-400" aria-hidden="true">›</span>
-    </m.button>
+    <p class="mt-2 px-4 text-[12px] leading-relaxed text-zinc-500">{{ RISK_RULE }}</p>
   </section>
 </template>

@@ -15,7 +15,6 @@ import EvolutionDialog from "./components/EvolutionDialog.vue";
 import MoveBrowser from "./components/MoveBrowser.vue";
 import PokemonPicker from "./components/PokemonPicker.vue";
 import DefenseTable from "./components/DefenseTable.vue";
-import ScoreDetail from "./components/ScoreDetail.vue";
 import WeakFixList from "./components/WeakFixList.vue";
 import SlotPlanView from "./components/SlotPlanView.vue";
 import TeamGrid from "./components/TeamGrid.vue";
@@ -94,7 +93,6 @@ async function copyPrompt() {
 // 좁은 화면: 포켓몬 고르기는 아래에서 올라오는 시트, 점수는 한 화면 더. 넓은 화면에서는 세 열로 나란히.
 const loadMotionFeatures = () => import("./motionFeatures").then((mod) => mod.domMax);
 const sheetOpen = ref(false);
-const scoreOpen = ref(false);
 const query = typeof matchMedia === "function" ? matchMedia("(min-width: 1024px)") : null;
 const desktop = ref(!!query?.matches);
 const syncDesktop = () => (desktop.value = !!query?.matches);
@@ -114,15 +112,14 @@ const team = computed(() => teamIds.value.map((id) => byId.value.get(id)).filter
 const full = computed(() => teamIds.value.length >= MAX_TEAM);
 const shownChain = computed(() => (shown.value ? chainOf(chains.value, shown.value.species_id) : undefined));
 const stats = computed<EntryStats | null>(() =>
-  shownAnalysis.value && teamIds.value.length ? { weakSpots: shownAnalysis.value.weak_spots, score: shownAnalysis.value.score } : null,
+  shownAnalysis.value && teamIds.value.length ? { weakSpots: shownAnalysis.value.weak_spots } : null,
 );
 const shownTeamIds = computed(() => shownAnalysis.value?.team.map((p) => p.id) ?? teamIds.value);
-const overlayOpen = computed(() => (sheetOpen.value || scoreOpen.value) && !desktop.value);
+const overlayOpen = computed(() => sheetOpen.value && !desktop.value);
 
 function onKey(e: KeyboardEvent) {
   if (e.key !== "Escape" || shown.value) return;
   sheetOpen.value = false;
-  scoreOpen.value = false;
 }
 
 onMounted(async () => {
@@ -148,7 +145,7 @@ onUnmounted(() => {
 // 시트·점수 화면이 열려 있으면 뒤 화면이 같이 스크롤되지 않게 한다.
 watch(overlayOpen, (open) => (document.body.style.overflow = open ? "hidden" : ""));
 watch(desktop, (d) => {
-  if (d) sheetOpen.value = scoreOpen.value = false;
+  if (d) sheetOpen.value = false;
 });
 
 let controller: AbortController | null = null;
@@ -160,7 +157,6 @@ watch(teamIds, async (ids) => {
   if (!ids.length) {
     analysis.value = null;
     analyzing.value = false;
-    scoreOpen.value = false;
     return;
   }
   const mine = (controller = new AbortController());
@@ -271,7 +267,7 @@ function undo() {
     </p>
     <p v-else-if="!ready" class="px-1 text-sm text-zinc-500">도감을 불러오는 중…</p>
 
-    <main v-else class="mt-4 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+    <main v-else class="mt-4 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
       <!-- 결과: 엔트리 → 위험 타입 → 타입별 방어 → 채우려면 -->
       <div class="space-y-7">
         <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @info="shown = $event" @add="sheetOpen = true" />
@@ -297,7 +293,7 @@ function undo() {
           <div>
             <Verdict :weaknesses="shownAnalysis.weaknesses" :stats="stats" :previous="previous" />
           </div>
-          <DefenseTable :weaknesses="shownAnalysis.weaknesses" :weak-spots="shownAnalysis.weak_spots" :score="shownAnalysis.score" @score="scoreOpen = true" />
+          <DefenseTable :weaknesses="shownAnalysis.weaknesses" :weak-spots="shownAnalysis.weak_spots" />
           <SlotPlanView v-if="shownAnalysis.plan" :plan="shownAnalysis.plan" :chains="chains" :team-ids="shownTeamIds" :taken="taken" @pick="add" />
           <WeakFixList
             v-else-if="shownAnalysis.weak_fixes?.length"
@@ -371,11 +367,6 @@ function undo() {
           <PokemonPicker :all="pokedex" :team-ids="teamIds" @pick="add" @info="shown = $event" />
         </div>
       </m.aside>
-
-      <!-- 점수: 좁은 화면에서는 아래 한 화면 더, 넓은 화면에서는 오른쪽 열 -->
-      <div v-if="shownAnalysis && teamIds.length" class="hidden lg:block">
-        <ScoreDetail :weaknesses="shownAnalysis.weaknesses" :weak-spots="shownAnalysis.weak_spots" :score="shownAnalysis.score" :team="shownAnalysis.team" />
-      </div>
     </main>
 
     <footer class="mt-auto px-1 pt-12 text-xs leading-relaxed text-zinc-500">
@@ -408,26 +399,6 @@ function undo() {
       </m.button>
     </div>
 
-    <AnimatePresence>
-      <m.div
-        v-if="scoreOpen && shownAnalysis && teamIds.length"
-        key="score"
-        class="fixed inset-0 z-30 overflow-y-auto bg-zinc-50 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-10 shadow-[-12px_0_32px_rgb(0_0_0/0.18)] lg:hidden dark:bg-zinc-950"
-        :initial="{ x: '100%' }"
-        :animate="{ x: 0 }"
-        :exit="{ x: '100%' }"
-        :transition="{ type: 'tween', duration: 0.4, ease: [0.32, 0.72, 0, 1] }"
-      >
-        <ScoreDetail
-          back
-          :weaknesses="shownAnalysis.weaknesses"
-          :weak-spots="shownAnalysis.weak_spots"
-          :score="shownAnalysis.score"
-          :team="shownAnalysis.team"
-          @close="scoreOpen = false"
-        />
-      </m.div>
-    </AnimatePresence>
 
     <EvolutionDialog
       v-if="shown"

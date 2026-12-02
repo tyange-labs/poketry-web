@@ -14,21 +14,22 @@ function analysis(team: Pokemon[], score: number, spots: string[]): Analysis {
     score,
     member_swaps: [],
     weak_fixes: spots.length
-      ? [{ weak_type: spots[0]!, weak_members: [6, 445], members: [{ remove: team[0]!, options: [{ types: ["강철", "페어리"], pokemon: [team[team.length - 1]!], weak_after: 0, spot_count: 1, fills: [spots[0]!, "물"], opens: ["불꽃"] }] }] }]
+      ? [{ weak_type: spots[0]!, weak_members: [6, 445], members: [{ remove: team[0]!, options: [{ types: ["강철", "페어리"], pokemon: [team[team.length - 1]!], weak_after: 0, spot_count: 1, fills: [spots[0]!, "물"], opens: ["불꽃"], resisting: ["강철"], multiplier: 0.5, weak_to: [{ type: "불꽃", multiplier: 4 }] }] }] }]
       : [],
   };
 }
 
 describe("프롬프트 복사", () => {
-  it("엔트리·점수·약점·공격 범위·질문을 담는다", () => {
+  it("엔트리·위험 타입·보완 방법·질문을 담고 점수는 넣지 않는다", () => {
     const text = buildPrompt(analysis([zard, venu], 12, ["바위"]));
     expect(text).toContain("1. 리자몽(불꽃/비행)");
     expect(text).toContain("2. 한카리아스(드래곤/땅)");
-    expect(text).toContain("점수: 12");
-    expect(text).toContain("바위: 약점 3명 / 반감 1명 / 무효 0명 → 타입 점수 -10");
-    expect(text).toContain("바위 약점 2명 → 0명, 함께 해결 물, 새 위험 불꽃");
+    expect(text).toContain("위험 타입 1개:");
+    expect(text).toContain("바위: 약점 3명 / 반감 1명 / 무효 0명");
+    expect(text).toContain("강철/페어리 (한카리아스): 강철이(가) 바위을(를) 받아 냄");
+    expect(text).toContain("바위 약점 2명 → 0명, 함께 해결 물, 새 위험 불꽃, 이 조합의 약점 불꽃×4");
     expect(text).toContain("바위 (약점 2명: 리자몽, 한카리아스)");
-    expect(text).not.toContain("점수 41");
+    expect(text).not.toContain("점수");
     expect(text).toContain("## 질문");
   });
 
@@ -52,7 +53,8 @@ describe("프롬프트 복사", () => {
     const text = buildPrompt(now, { team: [zard, venu], analysis: base });
     expect(text).toContain("기준 엔트리와 비교");
     expect(text).toContain("빠진 포켓몬 한카리아스 / 들어온 포켓몬 루카리오");
-    expect(text).toContain("점수 10 → 14 (+4), 위험 타입 2개 → 1개");
+    expect(text).toContain("위험 타입 2개 → 1개, 주의 타입 0개 → 0개");
+    expect(text).not.toContain("점수");
     expect(buildPrompt(base, { team: [zard, venu], analysis: base })).not.toContain("기준 엔트리와 비교");
     expect(buildPrompt(now)).not.toContain("기준 엔트리와 비교");
   });

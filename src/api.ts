@@ -23,7 +23,7 @@ export interface WeaknessRow {
   attack_type: string;
   weak_weight: number;
   resist_weight: number;
-  /** 이 공격 타입의 점수(음수면 약점). 팀 점수는 18개 타입 점수의 합이다. */
+  /** (화면은 쓰지 않는다) 이 공격 타입의 점수. 위험 판정은 팀원 수로 한다. */
   points: number;
   /** 이 타입에 2배 이상으로 맞는 팀원 수(4배도 한 명) */
   weak_count: number;
@@ -104,6 +104,12 @@ export interface WeakFixOption {
   fills: string[];
   /** 지금은 아닌데 바꾸면 새로 위험해지는 타입 */
   opens: string[];
+  /** 들어오는 타입 조합 중 그 위험 타입을 반감 이하로 받아 주는 타입(나머지 타입은 막는 데 도움이 안 된다) */
+  resisting: string[];
+  /** 그 위험 타입에 대한 이 조합의 배율(0, 0.25, 0.5) */
+  multiplier: number;
+  /** 이 조합이 2배 이상으로 맞는 공격 타입(새 포켓몬이 가져오는 약점), 심한 순 */
+  weak_to: { type: string; multiplier: number }[];
 }
 
 export interface WeakFixMember {
