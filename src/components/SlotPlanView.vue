@@ -45,7 +45,7 @@ const slots = computed(() =>
               <span>해결</span>
             </template>
             <template v-if="slot.opens?.length">
-              <span class="text-[15px] text-zinc-500">· 새 약점</span>
+              <span class="text-[15px] text-zinc-500">· 새 위험</span>
               <TypeBadge v-for="t in slot.opens" :key="t" :type="t" size="lg" />
             </template>
           </p>

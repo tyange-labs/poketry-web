@@ -24,13 +24,13 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null):
   const spots = sortedWeakSpots(analysis.weaknesses, analysis.weak_spots);
   if (spots.length) {
     const byType = new Map(analysis.weaknesses.map((w) => [w.attack_type, w]));
-    lines.push(`- 약점 타입 ${spots.length}개 (타입 점수가 0보다 낮은 타입):`);
+    lines.push(`- 위험 타입 ${spots.length}개 (타입 점수가 0보다 낮은 타입):`);
     for (const t of spots) {
       const w = byType.get(t);
-      if (w) lines.push(`  - ${t}: 약함 ${w.weak_weight} / 견딤 ${w.resist_weight} → 타입 점수 ${w.points}`);
+      if (w) lines.push(`  - ${t}: 약점 ${w.weak_count}명${w.weak4_count ? `(4배 ${w.weak4_count}명)` : ""} / 반감 ${w.resist_count}명 / 무효 ${w.immune_count}명 → 타입 점수 ${w.points}`);
     }
   } else {
-    lines.push("- 약점 타입 없음");
+    lines.push("- 위험 타입 없음");
   }
 
   const o = analysis.offense;
@@ -49,7 +49,7 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null):
     for (const m of analysis.member_swaps) {
       for (const opt of m.options.slice(0, 2)) {
         const mons = opt.pokemon.slice(0, 3).map((p) => p.name).join(", ");
-        lines.push(`- ${m.remove.name} → ${opt.types.join("/")} (${mons}): 약점 ${opt.spot_count}개, 점수 ${opt.score}${opt.fills.length ? `, 메우는 약점 ${opt.fills.join("·")}` : ""}${opt.opens.length ? `, 새로 생기는 약점 ${opt.opens.join("·")}` : ""}`);
+        lines.push(`- ${m.remove.name} → ${opt.types.join("/")} (${mons}): 위험 ${opt.spot_count}개, 점수 ${opt.score}${opt.fills.length ? `, 메우는 위험 타입 ${opt.fills.join("·")}` : ""}${opt.opens.length ? `, 새로 생기는 위험 타입 ${opt.opens.join("·")}` : ""}`);
       }
     }
   }
@@ -64,7 +64,7 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null):
       lines.push("", "## 기준 엔트리와 비교 (사용자가 처음 정한 엔트리에서 바꿔 본 결과)");
       lines.push(`- 기준 엔트리: ${baseline.team.map(label).join(", ")}`);
       lines.push(`- 바뀐 점: 빠진 포켓몬 ${names(removed) || "없음"} / 들어온 포켓몬 ${names(added) || "없음"}`);
-      lines.push(`- 점수 ${b.score} → ${analysis.score} (${signed(analysis.score - b.score)}), 약점 ${b.weak_spots.length}개 → ${analysis.weak_spots.length}개`);
+      lines.push(`- 점수 ${b.score} → ${analysis.score} (${signed(analysis.score - b.score)}), 위험 타입 ${b.weak_spots.length}개 → ${analysis.weak_spots.length}개`);
       if (b.offense && o) {
         lines.push(`- 공격 범위 ${pct(b.offense.hit_weight, b.offense.total_weight)}% → ${pct(o.hit_weight, o.total_weight)}%`);
       }

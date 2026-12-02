@@ -25,6 +25,14 @@ export interface WeaknessRow {
   resist_weight: number;
   /** 이 공격 타입의 점수(음수면 약점). 팀 점수는 18개 타입 점수의 합이다. */
   points: number;
+  /** 이 타입에 2배 이상으로 맞는 팀원 수(4배도 한 명) */
+  weak_count: number;
+  /** 그중 4배로 맞는 팀원 수 */
+  weak4_count: number;
+  /** 이 타입을 반감 이하로 받는 팀원 수(무효는 따로) */
+  resist_count: number;
+  /** 이 타입이 안 통하는(무효) 팀원 수 */
+  immune_count: number;
   weak_by?: Contribution[];
   resist_by?: Contribution[];
 }
