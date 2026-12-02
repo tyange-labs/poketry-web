@@ -44,6 +44,19 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null):
     }
   }
 
+  const mu = analysis.matchups;
+  if (mu) {
+    const byId = new Map(analysis.team.map((p) => [p.id, p.name]));
+    const who = (ids: number[]) => ids.map((id) => byId.get(id) ?? "?").join(", ");
+    lines.push("", "## 상대 타입 조합별 상성 (도감 기준)");
+    lines.push(`- 도감 ${mu.total_weight}마리 중 유리 ${pct(mu.advantage_weight, mu.total_weight)}% / 보통 ${pct(mu.even_weight, mu.total_weight)}% / 위험 ${pct(mu.danger_weight, mu.total_weight)}%`);
+    lines.push("- 위험 = 상대 자속 기술에 팀의 절반 이상이 약함, 유리 = 효과적으로 칠 수 있고 약한 팀원이 없음");
+    if (mu.danger.length) {
+      lines.push("- 조심할 상대(타입 조합, 도감 마릿수, 약한 팀원):");
+      for (const r of mu.danger.slice(0, 5)) lines.push(`  - ${r.types.join("/")} ${r.weight}마리: ${who(r.threatened)}${r.we_hit ? " (우리도 칠 수 있음)" : " (우리는 못 침)"}`);
+    }
+  }
+
   if (analysis.member_swaps?.length) {
     lines.push("", "## 교체 후보 (poketry 추천, 빼는 팀원 → 들어올 타입 조합과 포켓몬)");
     for (const m of analysis.member_swaps) {

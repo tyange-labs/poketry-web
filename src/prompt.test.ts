@@ -13,6 +13,7 @@ function analysis(team: Pokemon[], score: number, spots: string[]): Analysis {
     weak_spots: spots,
     score,
     member_swaps: [],
+    matchups: { total_weight: 457, advantage_weight: 155, even_weight: 257, danger_weight: 45, danger: [{ types: ["땅", "고스트"], weight: 6, we_hit: true, threatened: [6], resists: [] }], advantage: [] },
     offense: { hit_weight: 400, total_weight: 457, uncovered: [{ types: ["에스퍼"], weight: 16 }], members: [{ pokemon: team[0], hit_weight: 300, total_weight: 457, moves: [{ id: 89, name: "지진", type: "땅", class: "physical", power: 100, accuracy: 100, level: null, machine: "TM69", gain: 136 }] }] },
   };
 }
@@ -27,6 +28,8 @@ describe("프롬프트 복사", () => {
     expect(text).toContain("457마리 중 400마리(88%)");
     expect(text).toContain("에스퍼 16");
     expect(text).toContain("지진[땅 100] +136");
+    expect(text).toContain("유리 34% / 보통 56% / 위험 10%");
+    expect(text).toContain("땅/고스트 6마리: 리자몽 (우리도 칠 수 있음)");
     expect(text).toContain("## 질문");
   });
 
