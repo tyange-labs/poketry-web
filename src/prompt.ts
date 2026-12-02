@@ -47,9 +47,9 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null, 
 
   if (analysis.weak_fixes?.length) {
     const byId = new Map(analysis.team.map((p) => [p.id, p.name]));
-    lines.push("", "## 위험 타입별 보완 방법 (poketry 추천: 그 타입에 약한 팀원을 빼고, 그 타입을 반감·무효로 받는 포켓몬을 넣는다)");
+    lines.push("", "## 위험·주의 타입별 보완 방법 (poketry 추천: 그 타입에 약한 팀원을 빼고, 그 타입을 반감·무효로 받는 포켓몬을 넣는다)");
     for (const f of analysis.weak_fixes.slice(0, 4)) {
-      lines.push(`- ${f.weak_type} (약점 ${f.weak_members.length}명: ${f.weak_members.map((id) => byId.get(id) ?? "?").join(", ")})`);
+      lines.push(`- ${f.weak_type} [${f.danger ? "위험" : "주의"}] (약점 ${f.weak_members.length}명: ${f.weak_members.map((id) => byId.get(id) ?? "?").join(", ")})`);
       for (const m of f.members.slice(0, 2)) {
         const opt = m.options[0];
         if (!opt) continue;

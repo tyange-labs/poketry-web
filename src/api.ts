@@ -122,6 +122,8 @@ export interface WeakFixMember {
 
 export interface WeakFix {
   weak_type: string;
+  /** 위험 타입이면 true, 주의 타입이면 false. */
+  danger: boolean;
   /** 그 타입에 약점인 팀원(포켓몬 id) */
   weak_members: number[];
   members: WeakFixMember[];
