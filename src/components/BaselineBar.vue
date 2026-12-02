@@ -85,7 +85,7 @@ function overwrite() {
       <div class="flex gap-2">
         <button
           type="button"
-          class="min-h-11 flex-1 rounded-xl bg-zinc-100 px-3 text-[15px] font-medium transition-colors enabled:active:bg-zinc-200 disabled:text-zinc-400 dark:bg-zinc-800 dark:enabled:active:bg-zinc-700"
+          class="min-h-11 flex-1 rounded-xl bg-zinc-100 px-2 text-[14px] font-medium whitespace-nowrap transition-colors enabled:active:bg-zinc-200 disabled:text-zinc-400 dark:bg-zinc-800 dark:enabled:active:bg-zinc-700"
           :disabled="same"
           @click="emit('restore')"
         >
@@ -93,12 +93,12 @@ function overwrite() {
         </button>
         <button
           type="button"
-          class="min-h-11 flex-1 rounded-xl px-3 text-[15px] font-medium transition-colors disabled:text-zinc-400"
+          class="min-h-11 flex-1 rounded-xl px-2 text-[14px] font-medium whitespace-nowrap transition-colors disabled:text-zinc-400"
           :class="confirming ? 'bg-red-600 text-white' : 'bg-zinc-100 enabled:active:bg-zinc-200 dark:bg-zinc-800 dark:enabled:active:bg-zinc-700'"
           :disabled="same"
           @click="overwrite"
         >
-          {{ confirming ? "정말 덮어쓸까요?" : "지금 엔트리로 덮어쓰기" }}
+          {{ confirming ? "정말 덮어쓸까요?" : "현재로 덮어쓰기" }}
         </button>
       </div>
     </div>

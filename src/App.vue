@@ -227,21 +227,12 @@ function undo() {
         <button
           v-if="undoStack.length"
           type="button"
-          class="min-h-11 px-3 text-[17px] text-(--accent)"
+          class="min-h-11 px-3 text-[17px] whitespace-nowrap text-(--accent)"
           @click="undo"
         >
           되돌리기
         </button>
-        <button
-          v-if="shownAnalysis && team.length"
-          type="button"
-          class="min-h-11 px-3 text-[17px] text-(--accent)"
-          :aria-label="copied ? '프롬프트를 복사했어요' : '엔트리를 LLM 질문용 프롬프트로 복사'"
-          @click="copyPrompt"
-        >
-          {{ copied ? "복사했어요" : "프롬프트 복사" }}
-        </button>
-        <button v-if="team.length" type="button" class="min-h-11 px-3 text-[17px] text-zinc-500" @click="clear">비우기</button>
+        <button v-if="team.length" type="button" class="min-h-11 px-3 text-[17px] whitespace-nowrap text-zinc-500" @click="clear">비우기</button>
       </div>
     </header>
 
@@ -290,6 +281,14 @@ function undo() {
             @info="shown = $event"
           />
           <OffenseView v-if="shownAnalysis.offense" :offense="shownAnalysis.offense" />
+          <button
+            type="button"
+            class="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 text-[15px] font-medium whitespace-nowrap text-(--accent) ring-1 ring-zinc-200 transition-colors active:bg-zinc-50 dark:bg-zinc-900 dark:ring-zinc-800 dark:active:bg-zinc-800"
+            :aria-label="copied ? '프롬프트를 복사했어요' : '엔트리를 LLM 질문용 프롬프트로 복사'"
+            @click="copyPrompt"
+          >
+            {{ copied ? "복사했어요 ✓" : "LLM에게 물어볼 프롬프트 복사" }}
+          </button>
         </div>
       </div>
 
