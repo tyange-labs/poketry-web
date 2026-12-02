@@ -44,17 +44,14 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null):
     }
   }
 
-  const mu = analysis.matchups;
-  if (mu) {
+  const th = analysis.threats;
+  if (th && th.danger.length) {
     const byId = new Map(analysis.team.map((p) => [p.id, p.name]));
     const who = (ids: number[]) => ids.map((id) => byId.get(id) ?? "?").join(", ");
-    lines.push("", "## 상대 타입 조합별 상성 (도감 기준)");
-    lines.push(`- 도감 ${mu.total_weight}마리 중 유리 ${pct(mu.advantage_weight, mu.total_weight)}% / 보통 ${pct(mu.even_weight, mu.total_weight)}% / 위험 ${pct(mu.danger_weight, mu.total_weight)}%`);
-    lines.push("- 위험 = 상대 자속 기술에 팀의 절반 이상이 약함, 유리 = 효과적으로 칠 수 있고 약한 팀원이 없음");
-    if (mu.danger.length) {
-      lines.push("- 조심할 상대(타입 조합, 도감 마릿수, 약한 팀원):");
-      for (const r of mu.danger.slice(0, 5)) lines.push(`  - ${r.types.join("/")} ${r.weight}마리: ${who(r.threatened)}${r.we_hit ? " (우리도 칠 수 있음)" : " (우리는 못 침)"}`);
-    }
+    lines.push("", "## 조심할 공격 타입 (상대가 무엇을 배웠는지 가정하지 않고 타입 상성만 본 것)");
+    lines.push("- 그 타입(두 타입이면 둘 다 쓰는 상대)의 기술 중 하나라도 2배 이상으로 맞는 팀원 수가 많은 순:");
+    for (const r of th.danger.slice(0, 5)) lines.push(`  - ${r.attack.join(" + ")}: ${r.threatened.length}/${analysis.team.length}명 약함 (${who(r.threatened)})`);
+    if (th.safe.length) lines.push(`- 잘 안 통하는 공격 타입: ${th.safe.slice(0, 4).map((r) => `${r.attack.join("+")}(받아 내는 팀원 ${r.resists.length}명)`).join(", ")}`);
   }
 
   if (analysis.member_swaps?.length) {

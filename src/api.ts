@@ -85,26 +85,22 @@ export interface Offense {
   members: MemberMoves[];
 }
 
-export interface MatchupRow {
-  /** 상대의 타입 조합 */
-  types: string[];
-  /** 도감에 이 조합의 포켓몬이 몇 마리인지 */
-  weight: number;
-  /** 팀의 기술로 이 상대를 효과적으로(2배 이상) 칠 수 있는가 */
-  we_hit: boolean;
-  /** 상대의 자속 기술에 2배 이상으로 맞는 팀원(포켓몬 id) */
+export interface ThreatRow {
+  /** 공격 타입 한 개 또는 두 개 */
+  attack: string[];
+  /** 이 타입들의 기술 중 하나라도 2배 이상으로 맞는 팀원(포켓몬 id) */
   threatened: number[];
-  /** 상대의 자속 기술을 전부 반감 이하로 받는 팀원(포켓몬 id) */
+  /** 이 타입들의 기술을 전부 반감 이하로 받는 팀원(포켓몬 id) */
   resists: number[];
+  /** 도감에 이 타입들을 가진 포켓몬 수(두 개면 정확히 그 조합, 한 개면 그 타입 전부) */
+  dex_weight: number;
 }
 
-export interface Matchups {
-  total_weight: number;
-  advantage_weight: number;
-  even_weight: number;
-  danger_weight: number;
-  danger: MatchupRow[];
-  advantage: MatchupRow[];
+export interface Threats {
+  /** 팀에 가장 위험한 공격 타입 조합(위협받는 팀원이 많은 순) */
+  danger: ThreatRow[];
+  /** 아무도 약하지 않고 받아 내는 팀원이 많은 공격 타입 */
+  safe: ThreatRow[];
 }
 
 export interface Analysis {
@@ -115,7 +111,7 @@ export interface Analysis {
   plan?: SlotPlan | null;
   member_swaps?: MemberSwaps[];
   offense?: Offense;
-  matchups?: Matchups;
+  threats?: Threats;
 }
 
 interface Envelope<T> {

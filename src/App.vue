@@ -14,9 +14,9 @@ import FlightLayer from "./components/FlightLayer.vue";
 import EvolutionDialog from "./components/EvolutionDialog.vue";
 import MemberSwapList from "./components/MemberSwapList.vue";
 import PokemonPicker from "./components/PokemonPicker.vue";
-import MatchupView from "./components/MatchupView.vue";
 import OffenseView from "./components/OffenseView.vue";
 import ScoreDetail from "./components/ScoreDetail.vue";
+import ThreatView from "./components/ThreatView.vue";
 import SlotPlanView from "./components/SlotPlanView.vue";
 import TeamGrid from "./components/TeamGrid.vue";
 import Verdict from "./components/Verdict.vue";
@@ -290,7 +290,7 @@ function undo() {
             <Verdict :weaknesses="shownAnalysis.weaknesses" :stats="stats" :previous="previous" @score="scoreOpen = true" />
           </div>
           <WhyWeak :weaknesses="shownAnalysis.weaknesses" :weak-spots="shownAnalysis.weak_spots" :team="shownAnalysis.team" />
-          <MatchupView v-if="shownAnalysis.matchups" :matchups="shownAnalysis.matchups" :team="shownAnalysis.team" />
+          <ThreatView v-if="shownAnalysis.threats" :threats="shownAnalysis.threats" :team="shownAnalysis.team" />
           <SlotPlanView v-if="shownAnalysis.plan" :plan="shownAnalysis.plan" :chains="chains" :team-ids="shownTeamIds" :taken="taken" @pick="add" />
           <MemberSwapList
             v-else
