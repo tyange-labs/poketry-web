@@ -36,6 +36,8 @@ function linesOf(o: WeakFixOption): Pokemon[][] {
     props.chains,
   );
 }
+// 펼친 뒤의 "접기"는 긴 목록 아래까지 내려가지 않아도 되도록 화면 아래(하단 버튼 위)에 붙여 둔다.
+const stickyClose = "sticky bottom-24 z-10 bg-white/90 shadow-sm ring-1 ring-zinc-200 backdrop-blur dark:bg-zinc-900/90 dark:ring-zinc-700";
 const memberKey = (type: string, out: number) => `${type}:${out}`;
 const optionKey = (type: string, out: number, o: WeakFixOption) => `${type}:${out}:${o.types.join("/")}`;
 function toggle(set: Set<string>, key: string) {
@@ -150,35 +152,38 @@ function toggle(set: Set<string>, key: string) {
                   v-if="linesOf(o).length > FIRST_POKEMON"
                   type="button"
                   class="mt-0.5 min-h-11 rounded-full px-3 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  :class="openOption.has(optionKey(fix.weak_type, mem.remove.id, o)) ? stickyClose : ''"
                   :while-tap="{ scale: 0.94 }"
                   :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
                   @click="toggle(openOption, optionKey(fix.weak_type, mem.remove.id, o))"
                 >
-                  {{ openOption.has(optionKey(fix.weak_type, mem.remove.id, o)) ? "접기" : `외 ${linesOf(o).length - FIRST_POKEMON}개` }}
+                  {{ openOption.has(optionKey(fix.weak_type, mem.remove.id, o)) ? "접기 ▲" : `외 ${linesOf(o).length - FIRST_POKEMON}개` }}
                 </m.button>
               </m.li>
             </AnimatePresence>
             <m.button
               v-if="mem.options.length > FIRST_OPTIONS"
               type="button"
-              class="mt-1 w-full rounded-xl py-1.5 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              class="mt-1 w-full rounded-xl py-2 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              :class="openMember.has(memberKey(fix.weak_type, mem.remove.id)) ? stickyClose : ''"
               :while-tap="{ scale: 0.97 }"
               :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
               @click="toggle(openMember, memberKey(fix.weak_type, mem.remove.id))"
             >
-              {{ openMember.has(memberKey(fix.weak_type, mem.remove.id)) ? "접기" : `다른 타입 조합 ${mem.options.length - FIRST_OPTIONS}개 더 보기` }}
+              {{ openMember.has(memberKey(fix.weak_type, mem.remove.id)) ? "접기 ▲" : `다른 타입 조합 ${mem.options.length - FIRST_OPTIONS}개 더 보기` }}
             </m.button>
           </m.li>
         </AnimatePresence>
         <m.button
           v-if="fix.members.length > FIRST_MEMBERS"
           type="button"
-          class="w-full rounded-xl py-1.5 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          class="w-full rounded-xl py-2 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          :class="openFix.has(fix.weak_type) ? stickyClose : ''"
           :while-tap="{ scale: 0.97 }"
           :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
           @click="toggle(openFix, fix.weak_type)"
         >
-          {{ openFix.has(fix.weak_type) ? "접기" : `다른 팀원 ${fix.members.length - FIRST_MEMBERS}명으로 바꾸는 방법 보기` }}
+          {{ openFix.has(fix.weak_type) ? "접기 ▲" : `다른 팀원 ${fix.members.length - FIRST_MEMBERS}명으로 바꾸는 방법 보기` }}
         </m.button>
       </m.li>
     </AnimatePresence>
