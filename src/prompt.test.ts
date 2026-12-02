@@ -14,7 +14,7 @@ function analysis(team: Pokemon[], score: number, spots: string[]): Analysis {
     score,
     member_swaps: [],
     weak_fixes: spots.length
-      ? [{ weak_type: spots[0]!, weak_members: [6, 445], members: [{ remove: team[0]!, options: [{ types: ["강철", "페어리"], pokemon: [team[team.length - 1]!], weak_after: 0, spot_count: 1, fills: [spots[0]!, "물"], opens: ["불꽃"], resisting: ["강철"], multiplier: 0.5, weak_to: [{ type: "불꽃", multiplier: 4 }] }] }] }]
+      ? [{ weak_type: spots[0]!, weak_members: [6, 445], members: [{ remove: team[0]!, options: [{ types: ["강철", "페어리"], pokemon: [team[team.length - 1]!], weak_after: 0, spot_count: 1, fills: [spots[0]!, "물"], opens: ["불꽃"], resisting: ["강철"], multiplier: 0.5, effects: [{ type: "강철", multiplier: 0.5 }, { type: "페어리", multiplier: 0.5 }], weak_to: [{ type: "불꽃", multiplier: 4 }] }] }] }]
       : [],
   };
 }
