@@ -167,8 +167,9 @@ describe("evolution lines", () => {
 });
 
 describe("score helpers", () => {
-  const row = (attack_type: string, weak_weight: number, resist_weight: number): WeaknessRow => ({ attack_type, weak_weight, resist_weight, points: resist_weight - weak_weight });
-  const rows = [row("물", 2, 2), row("격투", 2, 1), row("얼음", 3, 0), row("불꽃", 0, 1)];
+  const row = (attack_type: string, weak_weight: number, resist_weight: number, points: number): WeaknessRow => ({ attack_type, weak_weight, resist_weight, points });
+  // 점수는 서버 규칙(v4): 약함 2·견딤 2 → -12, 약함 2·견딤 1 → -24, 약함 3·견딤 0 → -108, 약함 0·견딤 1 → +4
+  const rows = [row("물", 2, 2, -12), row("격투", 2, 1, -24), row("얼음", 3, 0, -108), row("불꽃", 0, 1, 4)];
 
   it("orders weak spots from the worst", () => {
     expect(sortedWeakSpots(rows, ["격투", "얼음"])).toEqual(["얼음", "격투"]);

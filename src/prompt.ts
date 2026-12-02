@@ -24,7 +24,7 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null):
   const spots = sortedWeakSpots(analysis.weaknesses, analysis.weak_spots);
   if (spots.length) {
     const byType = new Map(analysis.weaknesses.map((w) => [w.attack_type, w]));
-    lines.push(`- 약점 타입 ${spots.length}개 (타입 점수가 0보다 낮은 타입):`);
+    lines.push(`- 약점 타입 ${spots.length}개 (타입 점수가 −24 이하인 타입):`);
     for (const t of spots) {
       const w = byType.get(t);
       if (w) lines.push(`  - ${t}: 약함 ${w.weak_weight} / 견딤 ${w.resist_weight} → 타입 점수 ${w.points}`);

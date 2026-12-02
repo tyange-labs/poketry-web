@@ -10,11 +10,16 @@ export function points(row: WeaknessRow): number {
   return row.points;
 }
 
+/** 타입 점수가 이 값 이하면 구멍(약점)이다(서버 `HOLE_POINTS`와 같다). */
+export const HOLE_POINTS = -24;
+/** 구멍은 아니지만 약한 팀원이 있고 견딤이 넉넉하지 않은 "아슬아슬" 기준. */
+export const CAUTION_POINTS = -12;
+
 export type Status = "weak" | "tie" | "ok";
 
 export function statusOf(row: WeaknessRow, weakSpots: string[]): Status {
   if (weakSpots.includes(row.attack_type)) return "weak";
-  return row.weak_weight > 0 && row.points === 0 ? "tie" : "ok";
+  return row.weak_weight > 0 && row.points <= CAUTION_POINTS ? "tie" : "ok";
 }
 
 export const STATUS_LABEL: Record<Status, string> = { weak: "약점", tie: "아슬아슬", ok: "안정" };
@@ -44,4 +49,5 @@ export function multiplierLabel(m: number): string {
 export const POINT_RULE = "약함 2배 1점·4배 2점 / 견딤 ½ 1점·¼ 2점·무효 2점";
 
 /** 타입 점수를 어떻게 계산하는지(서버 `type_points`와 같은 규칙). */
-export const TYPE_RULE = "견딤은 첫 1점이 +3, 둘째가 +1이고 그 뒤로는 오르지 않아요(최대 4). 약함은 1점 −1, 2점 −3이라 견딤으로 메울 수 있지만, 3점부터는 점수당 −24라 어떤 견딤으로도 못 메워요. 점수가 0보다 낮은 타입이 약점이에요.";
+export const TYPE_RULE =
+  "약한 팀원이 없으면 견딤만큼 가산점이에요(+4, +6, +7…). 약한 팀원이 있으면 약함 w점에 −12×w²(1점 −12, 2점 −48, 3점 −108)만큼 깎이고, 견딤 1점마다 그 감점이 절반이 돼요. 그래서 약한 타입은 0을 넘지 않고, 점수가 −24 이하인 타입이 약점이에요.";
