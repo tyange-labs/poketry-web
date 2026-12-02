@@ -55,7 +55,7 @@ const dot: Record<Status, string> = { weak: "bg-red-600 dark:bg-red-400", tie: "
               v-if="r.w.weak4_count"
               class="absolute top-1/2 right-full mr-1 -translate-y-1/2 rounded bg-red-50 px-1 text-[10px] leading-4 font-semibold whitespace-nowrap text-red-600 dark:bg-red-950 dark:text-red-300"
               :title="`${r.w.weak4_count}명은 4배로 맞아요`"
-            >4배{{ r.w.weak4_count < r.w.weak_count ? ` ${r.w.weak4_count}` : "" }}</small>
+            >4배</small>
             {{ r.w.weak_count }}
           </span>
           <span class="text-right tabular-nums text-zinc-600 dark:text-zinc-400">{{ num(r.w.resist_count) }}</span>
