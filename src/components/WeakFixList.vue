@@ -3,6 +3,7 @@ import { AnimatePresence, m } from "motion-v";
 import { reactive, watch } from "vue";
 import type { EvolutionNode, Pokemon, WeakFix, WeakFixOption } from "../api";
 import { evolutionLines } from "../evolution";
+import { multiplierLabel } from "../score";
 import PickPill from "./PickPill.vue";
 import PokeSprite from "./PokeSprite.vue";
 import TypeBadge from "./TypeBadge.vue";
@@ -40,6 +41,9 @@ function toggle(set: Set<string>, key: string) {
   if (set.has(key)) set.delete(key);
   else set.add(key);
 }
+// 새 포켓몬이 가져오는 약점 중 4배는 모두, 2배는 개수만 보여 준다.
+const quadWeak = (o: WeakFixOption) => o.weak_to.filter((w) => w.multiplier >= 4);
+const doubleWeak = (o: WeakFixOption) => o.weak_to.filter((w) => w.multiplier < 4);
 const effect = (fix: WeakFix, o: WeakFixOption) => (o.weak_after === 0 ? `${fix.weak_type} 약점 해결` : `${fix.weak_type} 약점 ${fix.weak_members.length}명 → ${o.weak_after}명`);
 </script>
 
@@ -98,11 +102,22 @@ const effect = (fix: WeakFix, o: WeakFixOption) => (o.weak_after === 0 ? `${fix.
                 :transition="{ type: 'spring', stiffness: 400, damping: 36 }"
               >
                 <div class="flex flex-wrap items-center gap-1 text-xs">
-                  <TypeBadge v-for="t in o.types" :key="t" :type="t" />
-                  <span class="ml-1 font-medium text-emerald-700 dark:text-emerald-400">{{ effect(fix, o) }}</span>
-                  <span v-if="o.fills.length > 1" class="text-zinc-500">· 함께 해결 {{ o.fills.filter((t) => t !== fix.weak_type).join("·") }}</span>
-                  <span v-if="o.opens.length" class="text-red-600 dark:text-red-400">· 새 위험 {{ o.opens.join("·") }}</span>
+                  <span class="text-zinc-500">들어올 타입</span>
+                  <span v-for="t in o.types" :key="t" class="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5" :class="o.resisting.includes(t) ? 'bg-emerald-50 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:ring-emerald-900' : ''">
+                    <TypeBadge :type="t" /><b v-if="o.resisting.includes(t)" class="text-emerald-700 dark:text-emerald-400" :title="`${t}이(가) ${fix.weak_type}을(를) 받아 내요`">✓</b>
+                  </span>
                 </div>
+                <p class="mt-0.5 text-[12px] text-zinc-600 dark:text-zinc-400">
+                  <b class="font-medium text-emerald-700 dark:text-emerald-400">{{ o.resisting.join("·") }}</b>이(가) {{ fix.weak_type }}을(를) {{ multiplierLabel(o.multiplier) }}로 받아요 · <b class="font-medium">{{ effect(fix, o) }}</b>
+                  <template v-if="o.fills.length > 1"> · 함께 해결 {{ o.fills.filter((t) => t !== fix.weak_type).join("·") }}</template>
+                </p>
+                <p class="text-[12px] text-zinc-500">
+                  이 포켓몬은
+                  <template v-if="quadWeak(o).length"><b class="font-medium text-red-600 dark:text-red-400">{{ quadWeak(o).map((w) => `${w.type} 4배`).join(", ") }}</b>에 약하고 </template>
+                  <template v-if="doubleWeak(o).length">{{ doubleWeak(o).map((w) => w.type).join("·") }} 2배에 약해요</template>
+                  <template v-if="!quadWeak(o).length && !doubleWeak(o).length">약점이 없어요</template>
+                  <template v-if="o.opens.length"> · <span class="text-red-600 dark:text-red-400">새 위험 {{ o.opens.join("·") }}</span></template>
+                </p>
                 <AnimatePresence as="ul" mode="popLayout" :initial="false" class="mt-1.5 flex flex-wrap gap-2.5">
                   <m.li
                     v-for="(line, idx) in openOption.has(optionKey(fix.weak_type, mem.remove.id, o)) ? linesOf(o) : linesOf(o).slice(0, FIRST_POKEMON)"

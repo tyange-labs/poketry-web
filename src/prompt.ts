@@ -1,6 +1,6 @@
 import type { Analysis, Pokemon, PokemonMoves } from "./api";
 import { diffTeams } from "./baseline";
-import { POINT_RULE, signed, sortedWeakSpots, TYPE_RULE } from "./score";
+import { cautionCount, RISK_RULE, sortedWeakSpots } from "./score";
 
 const label = (p: Pokemon) => `${p.name}(${p.types.join("/")})`;
 
@@ -18,18 +18,23 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null, 
   analysis.team.forEach((p, i) => lines.push(`${i + 1}. ${label(p)}`));
 
   lines.push("", "## 방어 (상성)");
-  lines.push(`- 점수: ${analysis.score} (높을수록 좋다. 18개 공격 타입의 타입 점수를 합한 값)`);
-  lines.push(`- 계산 규칙: ${POINT_RULE}. ${TYPE_RULE}`);
+  lines.push(`- 위험 타입 판정(개수 기준): ${RISK_RULE}`);
   const spots = sortedWeakSpots(analysis.weaknesses, analysis.weak_spots);
+  const byType = new Map(analysis.weaknesses.map((w) => [w.attack_type, w]));
+  const count = (t: string) => {
+    const w = byType.get(t);
+    return w ? `약점 ${w.weak_count}명${w.weak4_count ? `(4배 ${w.weak4_count}명)` : ""} / 반감 ${w.resist_count}명 / 무효 ${w.immune_count}명` : "";
+  };
   if (spots.length) {
-    const byType = new Map(analysis.weaknesses.map((w) => [w.attack_type, w]));
-    lines.push(`- 위험 타입 ${spots.length}개 (타입 점수가 0보다 낮은 타입):`);
-    for (const t of spots) {
-      const w = byType.get(t);
-      if (w) lines.push(`  - ${t}: 약점 ${w.weak_count}명${w.weak4_count ? `(4배 ${w.weak4_count}명)` : ""} / 반감 ${w.resist_count}명 / 무효 ${w.immune_count}명 → 타입 점수 ${w.points}`);
-    }
+    lines.push(`- 위험 타입 ${spots.length}개:`);
+    for (const t of spots) lines.push(`  - ${t}: ${count(t)}`);
   } else {
     lines.push("- 위험 타입 없음");
+  }
+  const cautions = analysis.weaknesses.filter((w) => !spots.includes(w.attack_type) && w.weak_count >= 2);
+  if (cautions.length) {
+    lines.push(`- 주의 타입 ${cautions.length}개 (위험은 아니지만 약점 2명 이상):`);
+    for (const w of cautions) lines.push(`  - ${w.attack_type}: ${count(w.attack_type)}`);
   }
 
   if (moves?.size) {
@@ -49,7 +54,8 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null, 
         const opt = m.options[0];
         if (!opt) continue;
         const mons = opt.pokemon.slice(0, 3).map((p) => p.name).join(", ");
-        lines.push(`  - ${m.remove.name} → ${opt.types.join("/")} (${mons}): ${f.weak_type} 약점 ${f.weak_members.length}명 → ${opt.weak_after}명${opt.fills.length > 1 ? `, 함께 해결 ${opt.fills.filter((t) => t !== f.weak_type).join("·")}` : ""}${opt.opens.length ? `, 새 위험 ${opt.opens.join("·")}` : ""}`);
+        const weakTo = opt.weak_to.slice(0, 3).map((w) => `${w.type}×${w.multiplier}`).join(" ");
+        lines.push(`  - ${m.remove.name} → ${opt.types.join("/")} (${mons}): ${opt.resisting.join("·")}이(가) ${f.weak_type}을(를) 받아 냄, ${f.weak_type} 약점 ${f.weak_members.length}명 → ${opt.weak_after}명${opt.fills.length > 1 ? `, 함께 해결 ${opt.fills.filter((t) => t !== f.weak_type).join("·")}` : ""}${opt.opens.length ? `, 새 위험 ${opt.opens.join("·")}` : ""}${weakTo ? `, 이 조합의 약점 ${weakTo}` : ""}`);
       }
     }
   }
@@ -64,7 +70,7 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null, 
       lines.push("", "## 기준 엔트리와 비교 (사용자가 처음 정한 엔트리에서 바꿔 본 결과)");
       lines.push(`- 기준 엔트리: ${baseline.team.map(label).join(", ")}`);
       lines.push(`- 바뀐 점: 빠진 포켓몬 ${names(removed) || "없음"} / 들어온 포켓몬 ${names(added) || "없음"}`);
-      lines.push(`- 점수 ${b.score} → ${analysis.score} (${signed(analysis.score - b.score)}), 위험 타입 ${b.weak_spots.length}개 → ${analysis.weak_spots.length}개`);
+      lines.push(`- 위험 타입 ${b.weak_spots.length}개 → ${analysis.weak_spots.length}개, 주의 타입 ${cautionCount(b.weaknesses, b.weak_spots)}개 → ${cautionCount(analysis.weaknesses, analysis.weak_spots)}개`);
     }
   }
 

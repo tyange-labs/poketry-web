@@ -3,7 +3,7 @@ import { AnimatePresence, m } from "motion-v";
 import { computed, ref, watch } from "vue";
 import type { Analysis, Pokemon } from "../api";
 import { diffTeams } from "../baseline";
-import { signed } from "../score";
+import { cautionCount, signed } from "../score";
 import AnimatedNumber from "./AnimatedNumber.vue";
 
 const props = defineProps<{ baseline: Pokemon[]; team: Pokemon[]; base: Analysis | null; now: Analysis; same: boolean }>();
@@ -12,8 +12,6 @@ const emit = defineEmits<{ restore: []; overwrite: [] }>();
 const diff = computed(() => diffTeams(props.baseline.map((p) => p.id), props.team.map((p) => p.id)));
 const addedNames = computed(() => props.team.filter((p) => diff.value.added.includes(p.id)).map((p) => p.name));
 const removedIds = computed(() => new Set(diff.value.removed));
-
-const pct = (a: Analysis | null) => (a?.offense && a.offense.total_weight ? Math.round((a.offense.hit_weight / a.offense.total_weight) * 100) : null);
 
 interface Metric {
   name: string;
@@ -28,12 +26,16 @@ const metrics = computed<Metric[]>(() => {
   const b = props.base;
   if (!b) return [];
   const list: Metric[] = [
-    { name: "점수", before: b.score, after: props.now.score, suffix: "", delta: props.now.score - b.score, higherBetter: true },
     { name: "위험 타입", before: b.weak_spots.length, after: props.now.weak_spots.length, suffix: "", delta: props.now.weak_spots.length - b.weak_spots.length, higherBetter: false },
+    {
+      name: "주의 타입",
+      before: cautionCount(b.weaknesses, b.weak_spots),
+      after: cautionCount(props.now.weaknesses, props.now.weak_spots),
+      suffix: "",
+      delta: cautionCount(props.now.weaknesses, props.now.weak_spots) - cautionCount(b.weaknesses, b.weak_spots),
+      higherBetter: false,
+    },
   ];
-  const pb = pct(b);
-  const pn = pct(props.now);
-  if (pb !== null && pn !== null) list.push({ name: "공격 범위", before: pb, after: pn, suffix: "%", delta: pn - pb, higherBetter: true });
   return list;
 });
 const tone = (m: Metric) => (m.delta === 0 ? "text-zinc-500" : (m.delta > 0) === m.higherBetter ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400");
@@ -100,7 +102,7 @@ function overwrite() {
           :exit="{ height: 0, opacity: 0 }"
           :transition="{ type: 'spring', stiffness: 380, damping: 38 }"
         >
-          <dl class="grid grid-cols-3 gap-2">
+          <dl class="grid grid-cols-2 gap-2">
             <div v-for="mt in metrics" :key="mt.name" class="rounded-lg bg-zinc-50 px-3 py-2 dark:bg-zinc-800/60">
               <dt class="text-[12px] text-zinc-500">{{ mt.name }}</dt>
               <dd class="text-[15px] font-semibold tabular-nums">
