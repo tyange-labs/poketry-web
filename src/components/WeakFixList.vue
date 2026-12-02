@@ -42,7 +42,6 @@ function toggle(set: Set<string>, key: string) {
   if (set.has(key)) set.delete(key);
   else set.add(key);
 }
-const fillsOther = (fix: WeakFix, o: WeakFixOption) => o.fills.filter((t) => t !== fix.weak_type);
 </script>
 
 <template>
@@ -108,16 +107,9 @@ const fillsOther = (fix: WeakFix, o: WeakFixOption) => o.fills.filter((t) => t !
                 <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                   <span v-for="t in o.types" :key="t" class="inline-flex items-center gap-1">
                     <TypeBadge :type="t" />
-                    <ShieldIcon v-if="o.resisting.includes(t)" kind="solid" :size="14" class="text-emerald-600 dark:text-emerald-400" :label="`${t}이(가) ${fix.weak_type}을(를) 받아 내요`" />
                   </span>
                   <span class="inline-flex items-center gap-0.5 font-semibold text-emerald-700 tabular-nums dark:text-emerald-400" :title="`${fix.weak_type} 공격을 ${multiplierLabel(o.multiplier)}로 받아요`">
                     <ShieldIcon kind="solid" :size="14" />{{ multiplierLabel(o.multiplier) }}
-                  </span>
-                  <span class="inline-flex items-center gap-1 font-semibold tabular-nums" :title="`${fix.weak_type} 약점 ${fix.weak_members.length}명 → ${o.weak_after}명`">
-                    <ShieldIcon kind="broken" :size="14" class="text-red-600 dark:text-red-400" />{{ fix.weak_members.length }}<span class="text-zinc-400" aria-hidden="true">→</span><span :class="o.weak_after === 0 ? 'text-emerald-700 dark:text-emerald-400' : ''">{{ o.weak_after }}</span>
-                  </span>
-                  <span v-if="fillsOther(fix, o).length" class="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400" title="함께 해결되는 위험 타입">
-                    <ShieldIcon kind="check" :size="14" /><TypeBadge v-for="t in fillsOther(fix, o)" :key="t" :type="t" />
                   </span>
                   <span v-if="o.opens.length" class="inline-flex items-center gap-1 text-red-600 dark:text-red-400" title="새로 위험해지는 타입">
                     <ShieldIcon kind="broken" :size="14" />+<TypeBadge v-for="t in o.opens" :key="t" :type="t" />
