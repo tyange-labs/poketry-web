@@ -23,6 +23,8 @@ export interface WeaknessRow {
   attack_type: string;
   weak_weight: number;
   resist_weight: number;
+  /** 이 공격 타입의 점수(음수면 약점). 팀 점수는 18개 타입 점수의 합이다. */
+  points: number;
   weak_by?: Contribution[];
   resist_by?: Contribution[];
 }

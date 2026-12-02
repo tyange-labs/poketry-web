@@ -9,7 +9,7 @@ const venu = mon(445, "한카리아스", ["드래곤", "땅"]);
 function analysis(team: Pokemon[], score: number, spots: string[]): Analysis {
   return {
     team,
-    weaknesses: spots.map((t) => ({ attack_type: t, weak_weight: 3, resist_weight: 1 })),
+    weaknesses: spots.map((t) => ({ attack_type: t, weak_weight: 3, resist_weight: 1, points: -10 })),
     weak_spots: spots,
     score,
     member_swaps: [],
@@ -23,7 +23,7 @@ describe("프롬프트 복사", () => {
     expect(text).toContain("1. 리자몽(불꽃/비행)");
     expect(text).toContain("2. 한카리아스(드래곤/땅)");
     expect(text).toContain("점수: 12");
-    expect(text).toContain("바위: 약함 3 / 견딤 1");
+    expect(text).toContain("바위: 약함 3 / 견딤 1 → 타입 점수 -10");
     expect(text).toContain("457마리 중 400마리(88%)");
     expect(text).toContain("에스퍼 16");
     expect(text).toContain("지진[땅 100] +136");

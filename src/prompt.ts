@@ -1,6 +1,6 @@
 import type { Analysis, Pokemon } from "./api";
 import { diffTeams } from "./baseline";
-import { POINT_RULE, signed, sortedWeakSpots } from "./score";
+import { POINT_RULE, signed, sortedWeakSpots, TYPE_RULE } from "./score";
 
 const pct = (hit: number, total: number) => (total ? Math.round((hit / total) * 100) : 0);
 const label = (p: Pokemon) => `${p.name}(${p.types.join("/")})`;
@@ -19,14 +19,15 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null):
   analysis.team.forEach((p, i) => lines.push(`${i + 1}. ${label(p)}`));
 
   lines.push("", "## 방어 (상성)");
-  lines.push(`- 점수: ${analysis.score} (${POINT_RULE}. 점수가 높을수록 좋다)`);
+  lines.push(`- 점수: ${analysis.score} (높을수록 좋다. 18개 공격 타입의 타입 점수를 합한 값)`);
+  lines.push(`- 계산 규칙: ${POINT_RULE}. ${TYPE_RULE}`);
   const spots = sortedWeakSpots(analysis.weaknesses, analysis.weak_spots);
   if (spots.length) {
     const byType = new Map(analysis.weaknesses.map((w) => [w.attack_type, w]));
-    lines.push(`- 약점 타입 ${spots.length}개 (약함 점수가 견딤 점수보다 큰 타입):`);
+    lines.push(`- 약점 타입 ${spots.length}개 (타입 점수가 0보다 낮은 타입):`);
     for (const t of spots) {
       const w = byType.get(t);
-      if (w) lines.push(`  - ${t}: 약함 ${w.weak_weight} / 견딤 ${w.resist_weight}`);
+      if (w) lines.push(`  - ${t}: 약함 ${w.weak_weight} / 견딤 ${w.resist_weight} → 타입 점수 ${w.points}`);
     }
   } else {
     lines.push("- 약점 타입 없음");
