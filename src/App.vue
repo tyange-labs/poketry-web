@@ -11,6 +11,7 @@ import FlightLayer from "./components/FlightLayer.vue";
 import EvolutionDialog from "./components/EvolutionDialog.vue";
 import MemberSwapList from "./components/MemberSwapList.vue";
 import PokemonPicker from "./components/PokemonPicker.vue";
+import OffenseView from "./components/OffenseView.vue";
 import ScoreDetail from "./components/ScoreDetail.vue";
 import SlotPlanView from "./components/SlotPlanView.vue";
 import TeamGrid from "./components/TeamGrid.vue";
@@ -214,9 +215,12 @@ function undo() {
             :spot-count="shownAnalysis.weak_spots.length"
             :team-size="teamIds.length"
             :score="shownAnalysis.score"
+            :chains="chains"
+            :team-ids="shownTeamIds"
             @swap="swap"
             @info="shown = $event"
           />
+          <OffenseView v-if="shownAnalysis.offense" :offense="shownAnalysis.offense" />
         </div>
       </div>
 

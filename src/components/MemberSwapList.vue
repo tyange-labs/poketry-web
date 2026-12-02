@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { reactive, watch } from "vue";
-import type { MemberSwaps, Pokemon } from "../api";
-import PokeSprite from "./PokeSprite.vue";
+import type { EvolutionNode, MemberSwaps, Pokemon, SwapOption } from "../api";
+import { evolutionLines } from "../evolution";
+import PickPill from "./PickPill.vue";
 import TypeBadge from "./TypeBadge.vue";
 
-const props = defineProps<{ members: MemberSwaps[]; spotCount: number; teamSize: number; score: number }>();
+const props = defineProps<{ members: MemberSwaps[]; spotCount: number; teamSize: number; score: number; chains: EvolutionNode[]; teamIds: number[] }>();
 defineEmits<{ swap: [out: number, incoming: number]; info: [pokemon: Pokemon] }>();
 
 const FIRST_OPTIONS = 3;
-const FIRST_POKEMON = 4;
+const FIRST_POKEMON = 6;
 const openMembers = reactive(new Set<number>());
 const openOptions = reactive(new Set<string>());
 watch(
@@ -18,6 +19,14 @@ watch(
     openOptions.clear();
   },
 );
+
+// 진화로 이어지는 후보는 한 알약으로 묶고, 이미 팀에 있는 포켓몬은 뺀다(채우려면의 알약과 같은 모양).
+function linesOf(o: SwapOption): Pokemon[][] {
+  return evolutionLines(
+    o.pokemon.filter((p) => !props.teamIds.includes(p.id)),
+    props.chains,
+  );
+}
 
 function toggle<T>(set: Set<T>, key: T) {
   if (set.has(key)) set.delete(key);
@@ -73,33 +82,20 @@ function toggle<T>(set: Set<T>, key: T) {
                 <TypeBadge v-for="t in o.opens" :key="t" :type="t" small />
               </template>
             </div>
-            <ul class="mt-1.5 flex flex-wrap gap-1">
+            <ul class="mt-2 flex flex-wrap gap-2.5">
               <li
-                v-for="p in openOptions.has(`${m.remove.id}:${o.types.join('/')}`) ? o.pokemon : o.pokemon.slice(0, FIRST_POKEMON)"
-                :key="p.id"
+                v-for="line in openOptions.has(`${m.remove.id}:${o.types.join('/')}`) ? linesOf(o) : linesOf(o).slice(0, FIRST_POKEMON)"
+                :key="line[0]!.id"
               >
-                <button
-                  type="button"
-                  class="flex items-center gap-1 rounded-xl border border-zinc-200 py-0.5 pr-2.5 pl-0.5 text-sm hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
-                  :title="`${m.remove.name} 대신 ${p.name} 넣기`"
-                  @click="$emit('swap', m.remove.id, p.id)"
-                >
-                  <span class="pl-1.5 text-xs text-zinc-400">{{ m.remove.name }} →</span>
-                  <PokeSprite :pokemon="p" :size="36" />
-                  {{ p.name }}
-                </button>
+                <PickPill :line="line" @pick="(id) => $emit('swap', m.remove.id, id)" />
               </li>
-              <li v-if="o.pokemon.length > FIRST_POKEMON">
+              <li v-if="linesOf(o).length > FIRST_POKEMON" class="flex items-center">
                 <button
                   type="button"
-                  class="h-full rounded-xl px-2 py-2 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  class="min-h-11 rounded-full px-3 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                   @click="toggle(openOptions, `${m.remove.id}:${o.types.join('/')}`)"
                 >
-                  {{
-                    openOptions.has(`${m.remove.id}:${o.types.join("/")}`)
-                      ? "접기"
-                      : `외 ${o.pokemon.length - FIRST_POKEMON}마리`
-                  }}
+                  {{ openOptions.has(`${m.remove.id}:${o.types.join("/")}`) ? "접기" : `외 ${linesOf(o).length - FIRST_POKEMON}개` }}
                 </button>
               </li>
             </ul>
