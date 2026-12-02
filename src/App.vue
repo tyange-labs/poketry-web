@@ -15,11 +15,11 @@ import EvolutionDialog from "./components/EvolutionDialog.vue";
 import MemberSwapList from "./components/MemberSwapList.vue";
 import PokemonPicker from "./components/PokemonPicker.vue";
 import OffenseView from "./components/OffenseView.vue";
+import DefenseTable from "./components/DefenseTable.vue";
 import ScoreDetail from "./components/ScoreDetail.vue";
 import SlotPlanView from "./components/SlotPlanView.vue";
 import TeamGrid from "./components/TeamGrid.vue";
 import Verdict from "./components/Verdict.vue";
-import WhyWeak from "./components/WhyWeak.vue";
 
 const pokedex = shallowRef<Pokemon[]>([]);
 const chains = shallowRef<EvolutionNode[]>([]);
@@ -263,7 +263,7 @@ function undo() {
     <p v-else-if="!ready" class="px-1 text-sm text-zinc-500">도감을 불러오는 중…</p>
 
     <main v-else class="mt-4 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
-      <!-- 결과: 엔트리 → 약점 → 왜 → 채우려면 -->
+      <!-- 결과: 엔트리 → 위험 타입 → 타입별 방어 → 채우려면 -->
       <div class="space-y-7">
         <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @info="shown = $event" @add="sheetOpen = true" />
 
@@ -282,13 +282,13 @@ function undo() {
           분석하지 못했어요: {{ analyzeError }}
         </p>
         <p v-if="!teamIds.length" class="px-1 text-[15px] leading-relaxed text-zinc-500">
-          포켓몬을 추가하면 약점과 추천이 나와요.
+          포켓몬을 추가하면 위험한 타입과 추천이 나와요.
         </p>
         <div v-else-if="shownAnalysis && stats" class="space-y-7 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
           <div>
-            <Verdict :weaknesses="shownAnalysis.weaknesses" :stats="stats" :previous="previous" @score="scoreOpen = true" />
+            <Verdict :weaknesses="shownAnalysis.weaknesses" :stats="stats" :previous="previous" />
           </div>
-          <WhyWeak :weaknesses="shownAnalysis.weaknesses" :weak-spots="shownAnalysis.weak_spots" :team="shownAnalysis.team" />
+          <DefenseTable :weaknesses="shownAnalysis.weaknesses" :weak-spots="shownAnalysis.weak_spots" :score="shownAnalysis.score" @score="scoreOpen = true" />
           <SlotPlanView v-if="shownAnalysis.plan" :plan="shownAnalysis.plan" :chains="chains" :team-ids="shownTeamIds" :taken="taken" @pick="add" />
           <MemberSwapList
             v-else

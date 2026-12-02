@@ -21,7 +21,7 @@ interface Metric {
   after: number;
   suffix: string;
   delta: number;
-  /** 값이 클수록 좋은가 (약점 수는 작을수록 좋다) */
+  /** 값이 클수록 좋은가 (위험 타입 수는 작을수록 좋다) */
   higherBetter: boolean;
 }
 const metrics = computed<Metric[]>(() => {
@@ -29,7 +29,7 @@ const metrics = computed<Metric[]>(() => {
   if (!b) return [];
   const list: Metric[] = [
     { name: "점수", before: b.score, after: props.now.score, suffix: "", delta: props.now.score - b.score, higherBetter: true },
-    { name: "약점", before: b.weak_spots.length, after: props.now.weak_spots.length, suffix: "", delta: props.now.weak_spots.length - b.weak_spots.length, higherBetter: false },
+    { name: "위험 타입", before: b.weak_spots.length, after: props.now.weak_spots.length, suffix: "", delta: props.now.weak_spots.length - b.weak_spots.length, higherBetter: false },
   ];
   const pb = pct(b);
   const pn = pct(props.now);
