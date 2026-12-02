@@ -167,7 +167,7 @@ describe("evolution lines", () => {
 });
 
 describe("score helpers", () => {
-  const row = (attack_type: string, weak_weight: number, resist_weight: number): WeaknessRow => ({ attack_type, weak_weight, resist_weight, points: resist_weight - weak_weight, weak_count: weak_weight, weak4_count: 0, resist_count: resist_weight, immune_count: 0 });
+  const row = (attack_type: string, weak_weight: number, resist_weight: number, weak4_count = 0): WeaknessRow => ({ attack_type, weak_weight, resist_weight, points: resist_weight - weak_weight, weak_count: weak_weight, weak4_count, resist_count: resist_weight, immune_count: 0 });
   const rows = [row("물", 2, 2), row("격투", 2, 1), row("얼음", 3, 0), row("불꽃", 0, 1)];
 
   it("orders weak spots from the worst", () => {
@@ -179,6 +179,7 @@ describe("score helpers", () => {
     expect(statusOf(rows[0]!, weakSpots)).toBe("tie");
     expect(statusOf(rows[1]!, weakSpots)).toBe("weak");
     expect(statusOf(rows[3]!, weakSpots)).toBe("ok");
+    expect(statusOf(row("땅", 1, 0, 1), weakSpots)).toBe("tie");
   });
 
   it("formats numbers and multipliers", () => {

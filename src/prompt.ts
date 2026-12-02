@@ -1,6 +1,6 @@
 import type { Analysis, Pokemon, PokemonMoves } from "./api";
 import { diffTeams } from "./baseline";
-import { cautionCount, RISK_RULE, sortedWeakSpots } from "./score";
+import { cautionCount, isCaution, RISK_RULE, sortedWeakSpots } from "./score";
 
 const label = (p: Pokemon) => `${p.name}(${p.types.join("/")})`;
 
@@ -18,7 +18,7 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null, 
   analysis.team.forEach((p, i) => lines.push(`${i + 1}. ${label(p)}`));
 
   lines.push("", "## 방어 (상성)");
-  lines.push(`- 위험 타입 판정(개수 기준): ${RISK_RULE}`);
+  lines.push(`- 위험 타입 판정: ${RISK_RULE}`);
   const spots = sortedWeakSpots(analysis.weaknesses, analysis.weak_spots);
   const byType = new Map(analysis.weaknesses.map((w) => [w.attack_type, w]));
   const count = (t: string) => {
@@ -31,9 +31,9 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null, 
   } else {
     lines.push("- 위험 타입 없음");
   }
-  const cautions = analysis.weaknesses.filter((w) => !spots.includes(w.attack_type) && w.weak_count >= 2);
+  const cautions = analysis.weaknesses.filter((w) => !spots.includes(w.attack_type) && isCaution(w));
   if (cautions.length) {
-    lines.push(`- 주의 타입 ${cautions.length}개 (위험은 아니지만 약점 2명 이상):`);
+    lines.push(`- 주의 타입 ${cautions.length}개 (위험은 아니지만 약점 2명 이상 또는 4배 약점):`);
     for (const w of cautions) lines.push(`  - ${w.attack_type}: ${count(w.attack_type)}`);
   }
 
