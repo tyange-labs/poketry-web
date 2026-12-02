@@ -1,8 +1,7 @@
-import type { Analysis, Pokemon } from "./api";
+import type { Analysis, Pokemon, PokemonMoves } from "./api";
 import { diffTeams } from "./baseline";
 import { POINT_RULE, signed, sortedWeakSpots, TYPE_RULE } from "./score";
 
-const pct = (hit: number, total: number) => (total ? Math.round((hit / total) * 100) : 0);
 const label = (p: Pokemon) => `${p.name}(${p.types.join("/")})`;
 
 export interface BaselineInfo {
@@ -11,7 +10,7 @@ export interface BaselineInfo {
 }
 
 /** 지금 엔트리와 분석 결과를 LLM 에이전트에게 그대로 붙여 넣을 수 있는 질문 글로 만든다. */
-export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null): string {
+export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null, moves?: Map<number, PokemonMoves>): string {
   const lines: string[] = [];
   lines.push("포켓몬 레전드 Z-A 엔트리를 평가하고 개선 방법을 조언해 주세요. 아래는 poketry(포켓몬 엔트리 분석 도구)가 계산한 결과입니다.");
 
@@ -33,23 +32,24 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null):
     lines.push("- 위험 타입 없음");
   }
 
-  const o = analysis.offense;
-  if (o) {
-    lines.push("", "## 공격 범위");
-    lines.push(`- 도감 ${o.total_weight}마리 중 ${o.hit_weight}마리(${pct(o.hit_weight, o.total_weight)}%)를 효과가 굉장한(2배 이상) 기술로 칠 수 있다.`);
-    if (o.uncovered.length) lines.push(`- 잘 못 치는 상대(타입 조합·마릿수): ${o.uncovered.map((u) => `${u.types.join("/")} ${u.weight}`).join(", ")}`);
-    lines.push("- 팀원별 추천 기술 (괄호는 위력, +숫자는 그 기술로 새로 칠 수 있게 되는 도감 속 포켓몬 수):");
-    for (const m of o.members) {
-      lines.push(`  - ${m.pokemon.name}: ${m.moves.map((mv) => `${mv.name}[${mv.type} ${mv.power ?? "-"}] +${mv.gain}`).join(", ")}`);
+  if (moves?.size) {
+    lines.push("", "## 배울 수 있는 기술 (팀원별, 기술 타입과 피해를 주는 기술 수 / 자속은 자기 타입과 같은 타입)");
+    for (const p of analysis.team) {
+      const groups = moves.get(p.id)?.groups.filter((g) => g.damaging > 0);
+      if (groups?.length) lines.push(`- ${p.name}: ${groups.map((g) => `${g.type}${g.own ? "(자속)" : ""} ${g.damaging}`).join(", ")}`);
     }
   }
 
-  if (analysis.member_swaps?.length) {
-    lines.push("", "## 교체 후보 (poketry 추천, 빼는 팀원 → 들어올 타입 조합과 포켓몬)");
-    for (const m of analysis.member_swaps) {
-      for (const opt of m.options.slice(0, 2)) {
+  if (analysis.weak_fixes?.length) {
+    const byId = new Map(analysis.team.map((p) => [p.id, p.name]));
+    lines.push("", "## 위험 타입별 보완 방법 (poketry 추천: 그 타입에 약한 팀원을 빼고, 그 타입을 반감·무효로 받는 포켓몬을 넣는다)");
+    for (const f of analysis.weak_fixes.slice(0, 4)) {
+      lines.push(`- ${f.weak_type} (약점 ${f.weak_members.length}명: ${f.weak_members.map((id) => byId.get(id) ?? "?").join(", ")})`);
+      for (const m of f.members.slice(0, 2)) {
+        const opt = m.options[0];
+        if (!opt) continue;
         const mons = opt.pokemon.slice(0, 3).map((p) => p.name).join(", ");
-        lines.push(`- ${m.remove.name} → ${opt.types.join("/")} (${mons}): 위험 ${opt.spot_count}개, 점수 ${opt.score}${opt.fills.length ? `, 메우는 위험 타입 ${opt.fills.join("·")}` : ""}${opt.opens.length ? `, 새로 생기는 위험 타입 ${opt.opens.join("·")}` : ""}`);
+        lines.push(`  - ${m.remove.name} → ${opt.types.join("/")} (${mons}): ${f.weak_type} 약점 ${f.weak_members.length}명 → ${opt.weak_after}명${opt.fills.length > 1 ? `, 함께 해결 ${opt.fills.filter((t) => t !== f.weak_type).join("·")}` : ""}${opt.opens.length ? `, 새 위험 ${opt.opens.join("·")}` : ""}`);
       }
     }
   }
@@ -65,9 +65,6 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null):
       lines.push(`- 기준 엔트리: ${baseline.team.map(label).join(", ")}`);
       lines.push(`- 바뀐 점: 빠진 포켓몬 ${names(removed) || "없음"} / 들어온 포켓몬 ${names(added) || "없음"}`);
       lines.push(`- 점수 ${b.score} → ${analysis.score} (${signed(analysis.score - b.score)}), 위험 타입 ${b.weak_spots.length}개 → ${analysis.weak_spots.length}개`);
-      if (b.offense && o) {
-        lines.push(`- 공격 범위 ${pct(b.offense.hit_weight, b.offense.total_weight)}% → ${pct(o.hit_weight, o.total_weight)}%`);
-      }
     }
   }
 
@@ -75,8 +72,8 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null):
     "",
     "## 질문",
     "1. 이 엔트리에서 가장 위험한 부분과 그 이유는 무엇인가요?",
-    "2. 어떤 포켓몬을 무엇으로 바꾸는 게 가장 효과적인가요? (위 교체 후보를 참고하되, 더 나은 대안이 있으면 제안해 주세요)",
-    "3. 팀원별 기술 구성에서 바꾸면 좋은 점이 있나요?",
+    "2. 위험 타입을 줄이려면 어떤 포켓몬을 무엇으로 바꾸는 게 좋은가요? (위 보완 방법을 참고하되, 더 나은 대안이 있으면 제안해 주세요)",
+    "3. 팀원별로 어떤 기술 타입을 고르면 팀의 약점과 공격 범위가 보완되나요?",
   );
   return lines.join("\n");
 }

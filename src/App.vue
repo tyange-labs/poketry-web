@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { AnimatePresence, LazyMotion, m, MotionConfig, useDragControls } from "motion-v";
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
-import { analyze, fetchEvolutions, fetchPokedex, type Analysis, type EvolutionNode, type Pokemon } from "./api";
+import { analyze, fetchEvolutions, fetchMoves, fetchPokedex, type Analysis, type EvolutionNode, type Pokemon } from "./api";
 import { createAddChoreography } from "./addSequence";
 import { chainOf } from "./evolution";
 import { type AddOrigin, playFlight } from "./flight";
@@ -12,11 +12,11 @@ import { addMember, MAX_TEAM, parseTeam, replaceMember, teamSearch } from "./tea
 import BaselineBar from "./components/BaselineBar.vue";
 import FlightLayer from "./components/FlightLayer.vue";
 import EvolutionDialog from "./components/EvolutionDialog.vue";
-import MemberSwapList from "./components/MemberSwapList.vue";
+import MoveBrowser from "./components/MoveBrowser.vue";
 import PokemonPicker from "./components/PokemonPicker.vue";
-import OffenseView from "./components/OffenseView.vue";
 import DefenseTable from "./components/DefenseTable.vue";
 import ScoreDetail from "./components/ScoreDetail.vue";
+import WeakFixList from "./components/WeakFixList.vue";
 import SlotPlanView from "./components/SlotPlanView.vue";
 import TeamGrid from "./components/TeamGrid.vue";
 import Verdict from "./components/Verdict.vue";
@@ -63,7 +63,16 @@ const copied = ref(false);
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 async function copyPrompt() {
   if (!shownAnalysis.value) return;
-  const text = buildPrompt(shownAnalysis.value, baselineIds.value && !atBaseline.value ? { team: baselineTeam.value, analysis: baselineAnalysis.value } : null);
+  // 배울 수 있는 기술은 팀원별로 한 번씩만 받아 온다(못 받아도 나머지 내용으로 복사한다).
+  const moves = new Map<number, Awaited<ReturnType<typeof fetchMoves>>>();
+  await Promise.all(
+    shownAnalysis.value.team.map((p) =>
+      fetchMoves(p.id)
+        .then((data) => void moves.set(p.id, data))
+        .catch(() => undefined),
+    ),
+  );
+  const text = buildPrompt(shownAnalysis.value, baselineIds.value && !atBaseline.value ? { team: baselineTeam.value, analysis: baselineAnalysis.value } : null, moves);
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -290,18 +299,16 @@ function undo() {
           </div>
           <DefenseTable :weaknesses="shownAnalysis.weaknesses" :weak-spots="shownAnalysis.weak_spots" :score="shownAnalysis.score" @score="scoreOpen = true" />
           <SlotPlanView v-if="shownAnalysis.plan" :plan="shownAnalysis.plan" :chains="chains" :team-ids="shownTeamIds" :taken="taken" @pick="add" />
-          <MemberSwapList
-            v-else
-            :members="shownAnalysis.member_swaps ?? []"
-            :spot-count="shownAnalysis.weak_spots.length"
-            :team-size="teamIds.length"
-            :score="shownAnalysis.score"
+          <WeakFixList
+            v-else-if="shownAnalysis.weak_fixes?.length"
+            :fixes="shownAnalysis.weak_fixes"
+            :team="shownAnalysis.team"
             :chains="chains"
             :team-ids="shownTeamIds"
             @swap="swap"
             @info="shown = $event"
           />
-          <OffenseView v-if="shownAnalysis.offense" :offense="shownAnalysis.offense" />
+          <MoveBrowser :team="shownAnalysis.team" />
           <m.button
             type="button"
             class="relative flex min-h-12 w-full items-center justify-center overflow-hidden rounded-xl bg-white px-4 text-[15px] font-medium whitespace-nowrap text-(--accent) ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800"
