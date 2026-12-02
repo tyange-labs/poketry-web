@@ -9,7 +9,7 @@ import AnimatedNumber from "./AnimatedNumber.vue";
 import TypeBadge from "./TypeBadge.vue";
 
 const props = defineProps<{ all: Pokemon[]; teamIds: number[] }>();
-defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon] }>();
+const emit = defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon] }>();
 
 const query = ref("");
 const type = ref<string | null>(null);
@@ -18,6 +18,11 @@ const PAGE = 24;
 const limit = ref(PAGE);
 watch([query, type], () => (limit.value = PAGE));
 const visible = computed(() => results.value.slice(0, limit.value));
+// 포켓몬을 넣으면 검색어를 비워서 다음 포켓몬을 바로 찾을 수 있게 한다(타입 거르기는 그대로 둔다).
+function pick(id: number) {
+  emit("pick", id);
+  query.value = "";
+}
 const full = computed(() => props.teamIds.length >= MAX_TEAM);
 </script>
 
@@ -81,7 +86,7 @@ const full = computed(() => props.teamIds.length >= MAX_TEAM);
           :aria-label="`${p.name} 팀에 넣기`"
           :while-tap="full || teamIds.includes(p.id) ? undefined : { scale: 0.85 }"
           :transition="{ type: 'spring', stiffness: 600, damping: 24 }"
-          @click="$emit('pick', p.id)"
+          @click="pick(p.id)"
         >
           <AnimatePresence mode="popLayout" :initial="false">
             <m.span
