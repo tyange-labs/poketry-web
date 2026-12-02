@@ -6,7 +6,10 @@ import { createAddChoreography } from "./addSequence";
 import { chainOf } from "./evolution";
 import { type AddOrigin, playFlight } from "./flight";
 import type { EntryStats } from "./score";
+import { loadBaseline, sameTeam, saveBaseline } from "./baseline";
+import { buildPrompt } from "./prompt";
 import { addMember, MAX_TEAM, parseTeam, replaceMember, teamSearch } from "./team";
+import BaselineBar from "./components/BaselineBar.vue";
 import FlightLayer from "./components/FlightLayer.vue";
 import EvolutionDialog from "./components/EvolutionDialog.vue";
 import MemberSwapList from "./components/MemberSwapList.vue";
@@ -35,6 +38,49 @@ const shown = ref<Pokemon | null>(null);
 const undoStack = ref<number[][]>([]);
 const previous = shallowRef<EntryStats | null>(null);
 const changedId = ref<number | null>(null);
+
+// 기준 엔트리: 처음 6마리를 채운 엔트리를 기억해 두고, 포켓몬을 바꿔 보면서 그 기준과 비교한다. 사용자가 원할 때만 덮어쓴다.
+const baselineIds = ref<number[] | null>(null);
+const baselineAnalysis = shallowRef<Analysis | null>(null);
+const baselineTeam = computed(() => (baselineIds.value ?? []).map((id) => byId.value.get(id)).filter((p): p is Pokemon => !!p));
+const atBaseline = computed(() => !!baselineIds.value && sameTeam(baselineIds.value, shownTeamIds.value));
+function setBaseline(ids: number[]) {
+  baselineIds.value = [...ids];
+  saveBaseline(ids);
+}
+watch(baselineIds, async (ids) => {
+  baselineAnalysis.value = null;
+  if (!ids) return;
+  try {
+    const result = await analyze(ids);
+    if (baselineIds.value === ids) baselineAnalysis.value = result;
+  } catch {
+    /* 비교를 못 보여 줄 뿐 나머지 화면은 그대로 쓸 수 있다 */
+  }
+});
+
+const copied = ref(false);
+let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+async function copyPrompt() {
+  if (!shownAnalysis.value) return;
+  const text = buildPrompt(shownAnalysis.value, baselineIds.value && !atBaseline.value ? { team: baselineTeam.value, analysis: baselineAnalysis.value } : null);
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // 클립보드 권한이 없을 때(http 등)는 임시 입력칸으로 복사한다
+    const box = document.createElement("textarea");
+    box.value = text;
+    box.style.position = "fixed";
+    box.style.opacity = "0";
+    document.body.append(box);
+    box.select();
+    document.execCommand("copy");
+    box.remove();
+  }
+  copied.value = true;
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => (copied.value = false), 1800);
+}
 
 // 좁은 화면: 포켓몬 고르기는 아래에서 올라오는 시트, 점수는 한 화면 더. 넓은 화면에서는 세 열로 나란히.
 const loadMotionFeatures = () => import("./motionFeatures").then((mod) => mod.domMax);
@@ -78,6 +124,8 @@ onMounted(async () => {
     pokedex.value = dex;
     chains.value = evo;
     teamIds.value = parseTeam(location.search, (id) => byId.value.has(id));
+    baselineIds.value = loadBaseline((id) => byId.value.has(id));
+    if (!baselineIds.value && teamIds.value.length === MAX_TEAM) setBaseline(teamIds.value);
     ready.value = true;
   } catch (e) {
     loadError.value = e instanceof Error ? e.message : String(e);
@@ -96,6 +144,7 @@ watch(desktop, (d) => {
 
 let controller: AbortController | null = null;
 watch(teamIds, async (ids) => {
+  if (!baselineIds.value && ids.length === MAX_TEAM) setBaseline(ids);
   history.replaceState(null, "", `${location.pathname}${teamSearch(location.search, ids)}${location.hash}`);
   controller?.abort();
   analyzeError.value = null;
@@ -183,6 +232,15 @@ function undo() {
         >
           되돌리기
         </button>
+        <button
+          v-if="shownAnalysis && team.length"
+          type="button"
+          class="min-h-11 px-3 text-[17px] text-(--accent)"
+          :aria-label="copied ? '프롬프트를 복사했어요' : '엔트리를 LLM 질문용 프롬프트로 복사'"
+          @click="copyPrompt"
+        >
+          {{ copied ? "복사했어요" : "프롬프트 복사" }}
+        </button>
         <button v-if="team.length" type="button" class="min-h-11 px-3 text-[17px] text-zinc-500" @click="clear">비우기</button>
       </div>
     </header>
@@ -196,6 +254,17 @@ function undo() {
       <!-- 결과: 엔트리 → 약점 → 왜 → 채우려면 -->
       <div class="space-y-7">
         <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @info="shown = $event" @add="sheetOpen = true" />
+
+        <BaselineBar
+          v-if="baselineIds && baselineTeam.length && shownAnalysis"
+          :baseline="baselineTeam"
+          :team="shownAnalysis.team"
+          :base="baselineAnalysis"
+          :now="shownAnalysis"
+          :same="atBaseline"
+          @restore="change([...(baselineIds ?? [])], null)"
+          @overwrite="setBaseline(shownTeamIds)"
+        />
 
         <p v-if="analyzeError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
           분석하지 못했어요: {{ analyzeError }}
