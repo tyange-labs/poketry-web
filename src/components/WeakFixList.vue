@@ -24,17 +24,25 @@ watch(
     openFix.clear();
     openMember.clear();
     openOption.clear();
+    revealed.clear();
   },
 );
 
 const membersOf = (ids: number[]) => ids.map((id) => props.team.find((p) => p.id === id)).filter((p): p is Pokemon => !!p);
 
 // 진화로 이어지는 후보는 한 알약으로 묶고, 이미 팀에 있는 포켓몬은 뺀다.
+// 렌더 때마다 여러 번 부르고 몇 개씩 이어 그리는 동안 다시 불리므로, 선택지마다 한 번만 계산해 둔다.
+const linesCache = new WeakMap<WeakFixOption, { ver: string; lines: Pokemon[][] }>();
 function linesOf(o: WeakFixOption): Pokemon[][] {
-  return evolutionLines(
+  const ver = `${props.teamIds.join(",")}|${props.chains.length}`;
+  const hit = linesCache.get(o);
+  if (hit && hit.ver === ver) return hit.lines;
+  const lines = evolutionLines(
     o.pokemon.filter((p) => !props.teamIds.includes(p.id)),
     props.chains,
   );
+  linesCache.set(o, { ver, lines });
+  return lines;
 }
 // 펼친 뒤의 "접기"는 긴 목록 아래까지 내려가지 않아도 되도록 화면 아래(하단 버튼 위)에 작은 알약으로 띄워 둔다.
 const stickyClose = "sticky bottom-28 z-10 mx-auto flex w-fit! px-6 bg-white text-zinc-700! shadow-md ring-1 ring-zinc-300 dark:bg-zinc-800 dark:text-zinc-200! dark:ring-zinc-600";
@@ -76,6 +84,37 @@ async function toggleAndFollow(set: Set<string>, key: string, ev: Event) {
   toggle(set, key);
 }
 
+// 타입 조합이 많을 때(최대 20여 개) 한꺼번에 그리면 첫 프레임이 끊긴다. 몇 개씩 이어서 그려서 위에서부터 차례로 펼쳐지게 한다.
+// 데이터는 이미 응답에 다 들어 있어서 불러오는 중 표시는 필요 없다. 화면에 올리는 속도만 나눈다.
+const BATCH = 4;
+const BATCH_MS = 90;
+const revealed = reactive(new Map<string, number>());
+function optionsOf(key: string, options: WeakFixOption[]): WeakFixOption[] {
+  if (!openMember.has(key)) return options.slice(0, FIRST_OPTIONS);
+  return options.slice(0, revealed.get(key) ?? options.length);
+}
+function revealMore(key: string, total: number) {
+  if (!openMember.has(key)) return revealed.delete(key);
+  const n = (revealed.get(key) ?? 0) + BATCH;
+  if (n >= total) return revealed.delete(key);
+  revealed.set(key, n);
+  setTimeout(() => revealMore(key, total), BATCH_MS);
+}
+function startReveal(key: string, total: number) {
+  if (total <= FIRST_OPTIONS + BATCH) return;
+  revealed.set(key, FIRST_OPTIONS + BATCH);
+  setTimeout(() => revealMore(key, total), BATCH_MS);
+}
+async function toggleMember(key: string, total: number, ev: Event) {
+  const opening = !openMember.has(key);
+  await toggleAndFollow(openMember, key, ev);
+  if (opening) startReveal(key, total);
+  else revealed.delete(key);
+}
+// 새로 나타나는 줄은 묶음 안에서 위부터 조금씩 늦게 시작한다(첫 줄은 바로, 최대 0.2초 안쪽).
+const stagger = (i: number, step = 0.04, cap = 5) => Math.min(Math.max(i, 0), cap) * step;
+const enterIn = (delay: number) => ({ ...FOLD_SPRING, delay });
+
 // 펼침/접힘: 높이와 투명도를 같이 움직여서 아래 내용이 한꺼번에 튀지 않고 따라 올라온다.
 // 움직이는 동안만 overflow를 가리고, 끝나면 풀어 준다. 항상 가려 두면 알약의 테두리·진화 배지가 잘리고,
 // 그 안의 sticky "접기"가 화면이 아니라 이 묶음 안에 갇힌다.
@@ -83,6 +122,7 @@ const FOLD = {
   hidden: { height: 0, opacity: 0, overflow: "hidden" },
   shown: { height: "auto", opacity: 1, overflow: "hidden", transitionEnd: { overflow: "visible" } },
 };
+const POP = { type: "spring", stiffness: 420, damping: 30 } as const;
 // 길게 줄어드는 것도 튀지 않게: 크기는 천천히 잦아드는 곡선으로, 투명도는 더 빨리.
 const EASE = [0.22, 1, 0.36, 1] as const;
 const FOLD_SPRING = {
@@ -147,11 +187,11 @@ const FOLD_SPRING = {
 
             <AnimatePresence as="ul" :initial="false" class="mt-1">
               <m.li
-                v-for="o in openMember.has(memberKey(fix.weak_type, mem.remove.id)) ? mem.options : mem.options.slice(0, FIRST_OPTIONS)"
+                v-for="(o, oi) in optionsOf(memberKey(fix.weak_type, mem.remove.id), mem.options)"
                 :key="o.types.join('/')"
-                :initial="FOLD.hidden"
-                :animate="{ ...FOLD.shown, paddingTop: 8 }"
-                :exit="{ ...FOLD.hidden, paddingTop: 0 }"
+                :initial="{ ...FOLD.hidden, y: 10 }"
+                :animate="{ ...FOLD.shown, paddingTop: 8, y: 0, transition: enterIn(oi >= FIRST_OPTIONS ? stagger((oi - FIRST_OPTIONS) % BATCH) : 0) }"
+                :exit="{ ...FOLD.hidden, paddingTop: 0, y: -4 }"
                 :transition="FOLD_SPRING"
               >
                 <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
@@ -179,7 +219,7 @@ const FOLD_SPRING = {
                   <ShieldIcon kind="broken" :size="12" class="text-zinc-400" />
                   <span v-for="w in o.weak_to" :key="w.type" class="tabular-nums" :class="w.multiplier >= 4 ? 'font-semibold text-red-600 dark:text-red-400' : ''">{{ w.type }}×{{ w.multiplier }}</span>
                 </div>
-                <ul class="mt-1.5 flex flex-wrap gap-2.5">
+                <ul class="mt-2 flex flex-wrap gap-x-3 gap-y-3.5">
                   <li v-for="line in linesOf(o).slice(0, FIRST_POKEMON)" :key="line[0]!.id">
                     <PickPill :line="line" @pick="(id) => $emit('swap', mem.remove.id, id)" />
                   </li>
@@ -192,11 +232,16 @@ const FOLD_SPRING = {
                     :animate="FOLD.shown"
                     :exit="FOLD.hidden"
                     :transition="FOLD_SPRING"
-                    class="flex flex-wrap gap-2.5"
+                    class="flex flex-wrap gap-x-3 gap-y-3.5 pt-3.5"
                   >
-                    <li v-for="line in linesOf(o).slice(FIRST_POKEMON)" :key="line[0]!.id" class="mt-2.5">
+                    <m.li
+                      v-for="(line, li) in linesOf(o).slice(FIRST_POKEMON)"
+                      :key="line[0]!.id"
+                      :initial="{ opacity: 0, scale: 0.9, y: 8 }"
+                      :animate="{ opacity: 1, scale: 1, y: 0, transition: { ...POP, delay: 0.08 + stagger(li, 0.03, 10) } }"
+                    >
                       <PickPill :line="line" @pick="(id) => $emit('swap', mem.remove.id, id)" />
-                    </li>
+                    </m.li>
                   </m.ul>
                 </AnimatePresence>
                 <m.button
@@ -219,7 +264,7 @@ const FOLD_SPRING = {
               :class="openMember.has(memberKey(fix.weak_type, mem.remove.id)) ? stickyClose : ''"
               :while-tap="{ scale: 0.97 }"
               :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
-              @click="toggleAndFollow(openMember, memberKey(fix.weak_type, mem.remove.id), $event)"
+              @click="toggleMember(memberKey(fix.weak_type, mem.remove.id), mem.options.length, $event)"
             >
               {{ openMember.has(memberKey(fix.weak_type, mem.remove.id)) ? "접기 ▲" : `다른 타입 조합 ${mem.options.length - FIRST_OPTIONS}개 더 보기` }}
             </m.button>
