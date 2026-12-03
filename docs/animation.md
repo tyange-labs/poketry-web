@@ -49,7 +49,7 @@ poketry-web의 모든 움직임은 이 문서의 원칙과 `src/motion.ts`의 �
 - **펼침 상자**: `components/Fold.vue` + `motion.ts`의 `fold`. 항목은 안쪽에서 `POP` + `stagger`.
 - **정렬 전환**: `components/DefenseTable.vue` — `mode="wait"` 바깥 상자(0.12초 페이드) + 안쪽 줄 `stagger`. 처음 한 번은 움직이지 않는다(`swapped`).
 - **뼈대**: `components/SkeletonRows.vue`.
-- **맨 위로**: `components/ScrollTopButton.vue` — 하단 바 위에 `sticky bottom-28`로 떠 있는 작은 둥근 버튼. 긴 화면 하나당 하나만 둔다.
+- **맨 위로**: `components/ScrollTopButton.vue` — 하단 바 위에 `sticky bottom-28`로 떠 있는 작은 둥근 버튼. 긴 화면 하나당 하나만 둔다. 맨 위 160px 안이 보이는 동안은 숨기고(자리는 유지), 넘어가면 페이드·스케일로 나타난다.
 - **펼친 채로 시작하는 목록**: `WeakFixList`·`FixMemberBlock`·`FixOptionRow`의 `expanded` — 더 보기 버튼과 맨 위로 버튼을 없애고, 화면(`FixPage`)이 맨 위로 버튼을 한 번만 둔다.
 - **엔트리로 포커스**: `useTeam.focusEntry` — 화면 밖일 때만 `smoothScrollTo`.
 - **알약 → 엔트리 비행**: `flight.ts`·`FlightLayer.vue`·`addSequence.ts` — 도착점을 매 프레임 다시 읽어 스크롤을 따라간다.
