@@ -2,6 +2,7 @@
 import { ArrowLeft } from "@lucide/vue";
 import { computed } from "vue";
 import { RouterLink, useRoute } from "vue-router";
+import { goToAnchor, memberAnchor } from "../anchor";
 import { MAX_TEAM } from "../team";
 import { useTeam } from "../useTeam";
 import PokeSprite from "../components/PokeSprite.vue";
@@ -17,6 +18,9 @@ const { shownAnalysis, chains, shownTeamIds, teamIds, analyzing, gate, swap, sho
 const members = computed(() => shownAnalysis.value?.team ?? []);
 const fixes = computed(() => (shownAnalysis.value?.weak_fixes ?? []).filter((f) => f.weak_type === props.type));
 const weakIds = computed(() => new Set(fixes.value[0]?.weak_members ?? []));
+// 이 타입에 약한 팀원만. 추천 블록이 있는 팀원은 동그라미를 누르면 그 블록으로 이동한다.
+const weakMembers = computed(() => members.value.filter((p) => weakIds.value.has(p.id)));
+const linkable = computed(() => new Set((fixes.value[0]?.members ?? []).map((m) => m.remove.id)));
 const home = computed(() => ({ name: "home", query: route.query }));
 </script>
 
@@ -31,17 +35,24 @@ const home = computed(() => ({ name: "home", query: route.query }));
 
     <div v-else-if="shownAnalysis" class="space-y-5 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
       <!-- 바꾸는 동안에도 누가 이 타입에 약한지 보이도록 엔트리를 작게 둔다 -->
-      <Reveal :index="1"><ul class="flex flex-wrap gap-x-3 gap-y-2 px-1" aria-label="내 엔트리">
-        <li v-for="p in members" :key="p.id" class="flex w-14 flex-col items-center gap-0.5">
-          <span
-            class="flex size-10 items-center justify-center overflow-hidden rounded-full bg-zinc-100 ring-2 dark:bg-zinc-900"
-            :class="weakIds.has(p.id) ? 'ring-red-500 dark:ring-red-400' : 'ring-zinc-200 dark:ring-zinc-700'"
-          >
-            <PokeSprite :pokemon="p" :size="52" class="max-w-none" />
-          </span>
-          <span class="max-w-full text-[11px] leading-tight whitespace-nowrap">{{ p.name }}</span>
-        </li>
-      </ul></Reveal>
+      <Reveal v-if="weakMembers.length" :index="1">
+        <ul class="flex flex-wrap gap-x-3 gap-y-2 px-1" aria-label="내 엔트리">
+          <li v-for="p in weakMembers" :key="p.id" class="w-14">
+            <component
+              :is="linkable.has(p.id) ? 'a' : 'span'"
+              :href="linkable.has(p.id) ? `#${memberAnchor(type, p.id)}` : undefined"
+              :aria-label="linkable.has(p.id) ? `${p.name} 교체 추천으로 이동` : undefined"
+              class="flex flex-col items-center gap-0.5 rounded-lg"
+              @click="linkable.has(p.id) && ($event.preventDefault(), goToAnchor(memberAnchor(type, p.id)))"
+            >
+              <span class="flex size-10 items-center justify-center overflow-hidden rounded-full bg-zinc-100 ring-2 ring-red-500 dark:bg-zinc-900 dark:ring-red-400">
+                <PokeSprite :pokemon="p" :size="52" class="max-w-none" />
+              </span>
+              <span class="max-w-full text-[11px] leading-tight whitespace-nowrap">{{ p.name }}</span>
+            </component>
+          </li>
+        </ul>
+      </Reveal>
 
       <Reveal v-if="fixes.length" :index="2"><WeakFixList expanded :fixes="fixes" :team="members" :chains="chains" :team-ids="shownTeamIds" @swap="swap" @info="shown = $event" /></Reveal>
 
