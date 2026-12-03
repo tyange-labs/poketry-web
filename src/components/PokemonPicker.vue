@@ -8,12 +8,10 @@ import { TYPES, typeColor } from "../types";
 import AnimatedNumber from "./AnimatedNumber.vue";
 import TypeBadge from "./TypeBadge.vue";
 import { SPRING } from "../motion";
-import { createImeSafeTap } from "../imeTap";
 
 const props = defineProps<{ all: Pokemon[]; teamIds: number[]; replacing?: Pokemon | null }>();
 const emit = defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon] }>();
 const input = ref<HTMLInputElement | null>(null);
-const tap = createImeSafeTap();
 // 엔트리에서 바꿀 포켓몬을 눌러 열리면 바로 검색할 수 있게 입력칸에 커서를 둔다.
 watch(
   () => props.replacing,
@@ -33,8 +31,12 @@ const visible = computed(() => results.value.slice(0, limit.value));
 // 한꺼번에 반영한다. 그러면 손가락이 닿은 순간 목록이 다시 걸러져 누르던 줄이 바뀌고 클릭이 사라진다.
 // 그래서 입력칸은 `input` 이벤트로 조합 중에도 바로 반영한다(타이핑하는 대로 목록이 걸러진다). 목록이 누르기 전에 이미 안정돼 있다.
 // 더해서 버튼은 포커스를 가져가지 않게 한다(데스크톱 마우스).
-// 그래도 남는 경우(로그로 확인): 조합 중에 버튼을 누르면 브라우저가 그 첫 누름을 조합 확정에 써 버려 down/click이 오지 않는다.
-// 이건 `imeTap.ts`가 "조합 직후 down 없이 온 up"을 클릭으로 처리해서 막는다.
+// 그래도 남는 경우(콘솔 로그로 확인): 조합 중에 버튼을 누르면 브라우저가 그 첫 누름을 조합 확정에 써 버려 pointerdown·mousedown·click이 오지 않고
+// pointerup만 온다. 그래서 버튼은 click이 아니라 pointerup으로 처리한다(마우스·터치). 키보드(Enter/Space)는 click이고 detail이 0이다.
+const press = (run: () => void) => ({
+  onPointerup: (e: PointerEvent) => e.button === 0 && run(),
+  onClick: (e: MouseEvent) => e.detail === 0 && run(),
+});
 const keepFocus = (e: Event) => e.preventDefault();
 // 포켓몬을 넣으면 검색어를 비워서 다음 포켓몬을 바로 찾을 수 있게 한다(타입 거르기는 그대로 둔다).
 function pick(id: number) {
@@ -52,7 +54,6 @@ const full = computed(() => !props.replacing && props.teamIds.length >= MAX_TEAM
         ref="input"
         :value="query"
         @input="query = ($event.target as HTMLInputElement).value"
-        @compositionend="tap.compositionEnded()"
         type="search"
         placeholder="이름 또는 도감 번호"
         aria-label="포켓몬 검색"
@@ -97,7 +98,7 @@ const full = computed(() => !props.replacing && props.teamIds.length >= MAX_TEAM
           <span class="text-[17px] font-semibold break-all">{{ p.name }}</span>
           <span class="flex gap-x-2"><TypeBadge v-for="t in p.types" :key="t" :type="t" small /></span>
         </span>
-        <button type="button" class="min-h-11 px-2 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100" :aria-label="`${p.name} 진화 계통 보기`" @mousedown="keepFocus" @pointerdown="tap.down($event.currentTarget)" @pointerup="tap.up($event.currentTarget, () => $emit('info', p))" @click="tap.click(() => $emit('info', p))">
+        <button type="button" class="min-h-11 px-2 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100" :aria-label="`${p.name} 진화 계통 보기`" @mousedown="keepFocus" v-bind="press(() => $emit('info', p))">
           계통
         </button>
         <m.button
@@ -108,9 +109,7 @@ const full = computed(() => !props.replacing && props.teamIds.length >= MAX_TEAM
           :while-tap="full || teamIds.includes(p.id) ? undefined : { scale: 0.85 }"
           :transition="SPRING.bounce"
           @mousedown="keepFocus"
-          @pointerdown="tap.down($event.currentTarget)"
-          @pointerup="tap.up($event.currentTarget, () => pick(p.id))"
-          @click="tap.click(() => pick(p.id))"
+          v-bind="press(() => pick(p.id))"
         >
           <AnimatePresence mode="popLayout" :initial="false">
             <m.span
