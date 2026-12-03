@@ -44,6 +44,19 @@ function toggle(set: Set<string>, key: string) {
   if (set.has(key)) set.delete(key);
   else set.add(key);
 }
+
+// 접을 때 그 묶음의 맨 위가 화면 위로 지나가 있으면, 먼저 맨 위로 올려 놓고 그 자리에서 접는다.
+// (접히면서 문서가 짧아져 부드러운 스크롤이 끊기므로 즉시 옮긴다. 접히는 내용은 화면 아래쪽에서 줄어든다.)
+function toggleAndFollow(set: Set<string>, key: string, ev: Event) {
+  const closing = set.has(key);
+  const box = (ev.currentTarget as HTMLElement | null)?.closest("li");
+  if (closing && box && box.getBoundingClientRect().top < 0) box.scrollIntoView({ behavior: "instant", block: "start" });
+  toggle(set, key);
+}
+
+// 펼침/접힘: 높이와 투명도를 같이 움직여서 아래 내용이 한꺼번에 튀지 않고 따라 올라온다.
+const FOLD = { hidden: { height: 0, opacity: 0 }, shown: { height: "auto", opacity: 1 } };
+const FOLD_SPRING = { type: "spring", stiffness: 380, damping: 38 } as const;
 </script>
 
 <template>
@@ -76,16 +89,15 @@ function toggle(set: Set<string>, key: string) {
         </div>
         <p v-if="!fix.members.length" class="mt-2 text-sm text-zinc-500">한 마리만 바꿔서는 이 타입을 보완하기 어려워요.</p>
 
-        <AnimatePresence as="ul" mode="popLayout" :initial="false" class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
+        <AnimatePresence as="ul" :initial="false" class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
           <m.li
             v-for="mem in openFix.has(fix.weak_type) ? fix.members : fix.members.slice(0, FIRST_MEMBERS)"
             :key="mem.remove.id"
-            layout
-            :initial="{ opacity: 0, y: -8 }"
-            :animate="{ opacity: 1, y: 0 }"
-            :exit="{ opacity: 0 }"
-            :transition="{ type: 'spring', stiffness: 400, damping: 36 }"
-            class="py-2.5"
+            :initial="FOLD.hidden"
+            :animate="{ ...FOLD.shown, paddingTop: 10, paddingBottom: 10 }"
+            :exit="{ ...FOLD.hidden, paddingTop: 0, paddingBottom: 0 }"
+            :transition="FOLD_SPRING"
+            class="scroll-mt-16 overflow-hidden"
           >
             <m.button
               type="button"
@@ -100,15 +112,15 @@ function toggle(set: Set<string>, key: string) {
               <span class="text-zinc-400" aria-hidden="true">→</span>
             </m.button>
 
-            <AnimatePresence as="ul" mode="popLayout" :initial="false" class="mt-1 space-y-2">
+            <AnimatePresence as="ul" :initial="false" class="mt-1">
               <m.li
                 v-for="o in openMember.has(memberKey(fix.weak_type, mem.remove.id)) ? mem.options : mem.options.slice(0, FIRST_OPTIONS)"
                 :key="o.types.join('/')"
-                layout
-                :initial="{ opacity: 0, y: -6 }"
-                :animate="{ opacity: 1, y: 0 }"
-                :exit="{ opacity: 0 }"
-                :transition="{ type: 'spring', stiffness: 400, damping: 36 }"
+                :initial="FOLD.hidden"
+                :animate="{ ...FOLD.shown, paddingTop: 8 }"
+                :exit="{ ...FOLD.hidden, paddingTop: 0 }"
+                :transition="FOLD_SPRING"
+                class="overflow-hidden"
               >
                 <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                   <!-- 타입마다 알약으로 감싸고, 그 위험 타입을 줄여 받으면 ½, 아예 안 받으면 무효를 알약 안에 적는다 -->
@@ -135,18 +147,25 @@ function toggle(set: Set<string>, key: string) {
                   <ShieldIcon kind="broken" :size="12" class="text-zinc-400" />
                   <span v-for="w in o.weak_to" :key="w.type" class="tabular-nums" :class="w.multiplier >= 4 ? 'font-semibold text-red-600 dark:text-red-400' : ''">{{ w.type }}×{{ w.multiplier }}</span>
                 </div>
-                <AnimatePresence as="ul" mode="popLayout" :initial="false" class="mt-1.5 flex flex-wrap gap-2.5">
-                  <m.li
-                    v-for="(line, idx) in openOption.has(optionKey(fix.weak_type, mem.remove.id, o)) ? linesOf(o) : linesOf(o).slice(0, FIRST_POKEMON)"
-                    :key="line[0]!.id"
-                    layout
-                    :initial="{ opacity: 0, scale: 0.9 }"
-                    :animate="{ opacity: 1, scale: 1 }"
-                    :exit="{ opacity: 0, scale: 0.9 }"
-                    :transition="{ type: 'spring', stiffness: 420, damping: 36, layout: { type: 'spring', stiffness: 380, damping: 36, delay: Math.max(0, idx - FIRST_POKEMON) * 0.04 } }"
-                  >
+                <ul class="mt-1.5 flex flex-wrap gap-2.5">
+                  <li v-for="line in linesOf(o).slice(0, FIRST_POKEMON)" :key="line[0]!.id">
                     <PickPill :line="line" @pick="(id) => $emit('swap', mem.remove.id, id)" />
-                  </m.li>
+                  </li>
+                </ul>
+                <AnimatePresence :initial="false">
+                  <m.ul
+                    v-if="openOption.has(optionKey(fix.weak_type, mem.remove.id, o))"
+                    key="extra"
+                    :initial="FOLD.hidden"
+                    :animate="FOLD.shown"
+                    :exit="FOLD.hidden"
+                    :transition="FOLD_SPRING"
+                    class="flex flex-wrap gap-2.5 overflow-hidden"
+                  >
+                    <li v-for="line in linesOf(o).slice(FIRST_POKEMON)" :key="line[0]!.id" class="mt-2.5">
+                      <PickPill :line="line" @pick="(id) => $emit('swap', mem.remove.id, id)" />
+                    </li>
+                  </m.ul>
                 </AnimatePresence>
                 <m.button
                   v-if="linesOf(o).length > FIRST_POKEMON"
@@ -155,7 +174,7 @@ function toggle(set: Set<string>, key: string) {
                   :class="openOption.has(optionKey(fix.weak_type, mem.remove.id, o)) ? stickyClose : ''"
                   :while-tap="{ scale: 0.94 }"
                   :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
-                  @click="toggle(openOption, optionKey(fix.weak_type, mem.remove.id, o))"
+                  @click="toggleAndFollow(openOption, optionKey(fix.weak_type, mem.remove.id, o), $event)"
                 >
                   {{ openOption.has(optionKey(fix.weak_type, mem.remove.id, o)) ? "접기 ▲" : `외 ${linesOf(o).length - FIRST_POKEMON}개` }}
                 </m.button>
@@ -168,7 +187,7 @@ function toggle(set: Set<string>, key: string) {
               :class="openMember.has(memberKey(fix.weak_type, mem.remove.id)) ? stickyClose : ''"
               :while-tap="{ scale: 0.97 }"
               :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
-              @click="toggle(openMember, memberKey(fix.weak_type, mem.remove.id))"
+              @click="toggleAndFollow(openMember, memberKey(fix.weak_type, mem.remove.id), $event)"
             >
               {{ openMember.has(memberKey(fix.weak_type, mem.remove.id)) ? "접기 ▲" : `다른 타입 조합 ${mem.options.length - FIRST_OPTIONS}개 더 보기` }}
             </m.button>
@@ -181,7 +200,7 @@ function toggle(set: Set<string>, key: string) {
           :class="openFix.has(fix.weak_type) ? stickyClose : ''"
           :while-tap="{ scale: 0.97 }"
           :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
-          @click="toggle(openFix, fix.weak_type)"
+          @click="toggleAndFollow(openFix, fix.weak_type, $event)"
         >
           {{ openFix.has(fix.weak_type) ? "접기 ▲" : `다른 팀원 ${fix.members.length - FIRST_MEMBERS}명으로 바꾸는 방법 보기` }}
         </m.button>
