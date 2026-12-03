@@ -9,7 +9,7 @@ import AnimatedNumber from "./AnimatedNumber.vue";
 import TypeBadge from "./TypeBadge.vue";
 
 const props = defineProps<{ all: Pokemon[]; teamIds: number[]; replacing?: Pokemon | null }>();
-const emit = defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon]; cancel: [] }>();
+const emit = defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon] }>();
 const input = ref<HTMLInputElement | null>(null);
 // 엔트리에서 바꿀 포켓몬을 눌러 열리면 바로 검색할 수 있게 입력칸에 커서를 둔다.
 watch(
@@ -36,10 +36,6 @@ const full = computed(() => !props.replacing && props.teamIds.length >= MAX_TEAM
 
 <template>
   <section>
-    <p v-if="replacing" class="mb-2 hidden items-center lg:flex justify-between rounded-xl bg-white px-4 py-2 text-[15px] ring-1 ring-(--accent) dark:bg-zinc-900">
-      <span><b>{{ replacing.name }}</b>을(를) 바꿀 포켓몬을 고르세요</span>
-      <button type="button" class="min-h-9 pl-3 text-(--accent)" @click="emit('cancel')">취소</button>
-    </p>
     <label class="flex h-9 items-center gap-2 rounded-[10px] bg-zinc-200/60 px-3 text-zinc-500 dark:bg-zinc-800">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
       <input
