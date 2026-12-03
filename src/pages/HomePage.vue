@@ -104,7 +104,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
 <div>
   <main class="mt-4">
     <!-- 결과: 엔트리 → 위험 타입 → 타입별 방어 → 채우려면 -->
-    <div class="space-y-7">
+    <div class="space-y-6">
       <!-- 엔트리가 비어 있으면 빈 칸 6개 대신 시작 화면. 하나라도 넣으면 엔트리·분석 화면으로 바뀐다. -->
       <section v-if="!teamIds.length" class="flex min-h-[58dvh] flex-col items-center justify-center gap-6 px-2 text-center" aria-label="시작하기">
         <Reveal :index="0">
@@ -153,7 +153,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
       <!-- 뼈대 → 결과: 겹쳐서 교차 페이드하고(popLayout), 결과의 블록은 위에서부터 차례로 떠오른다(Reveal). -->
       <AnimatePresence as="div" class="relative" mode="popLayout" :initial="false">
       <m.div v-if="teamIds.length && shownAnalysis && stats" key="analysis" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :exit="{ opacity: 0 }" :transition="CROSSFADE">
-       <div class="space-y-7 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
+       <div class="space-y-6 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
         <Reveal :index="0">
         <DefenseTable
         v-model:sort="defenseSort"

@@ -33,7 +33,7 @@ const slots = computed(() =>
 
 <template>
   <section>
-    <h2 class="mb-1.5 px-4 text-[13px] font-medium text-zinc-500">채우려면</h2>
+    <h2 class="mb-1 flex h-10 items-center px-4 text-[13px] font-medium text-zinc-500">채우려면</h2>
     <ol class="space-y-3">
       <li v-for="({ slot, lines }, i) in slots" :key="i" class="rounded-xl bg-white ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">
         <div class="space-y-3 px-4 py-4">

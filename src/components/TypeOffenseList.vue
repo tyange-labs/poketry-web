@@ -13,7 +13,7 @@ const membersOf = (ids: number[]) => ids.map((id) => byId.value.get(id)).filter(
 
 <template>
   <section aria-label="공격 상성">
-    <h2 class="mb-1.5 flex items-baseline justify-between px-4 text-[13px] font-medium text-zinc-500">
+    <h2 class="mb-1 flex h-10 items-center justify-between px-4 text-[13px] font-medium text-zinc-500">
       <span>공격 상성</span>
       <span class="font-normal">엔트리 타입 기준</span>
     </h2>
