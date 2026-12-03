@@ -90,7 +90,7 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
       <m.li v-for="n in empty" :key="`empty-${n}`" layout :data-team-slot="team.length + n - 1" :exit="{ opacity: 0 }" class="flex min-w-0">
         <m.button
           type="button"
-          class="flex min-h-14 w-full flex-1 items-center justify-center rounded-xl border-[1.5px] border-dashed border-zinc-400 text-2xl text-(--accent) lg:cursor-default dark:border-zinc-600"
+          class="flex min-h-14 w-full flex-1 items-center justify-center rounded-xl border-[1.5px] border-dashed border-zinc-400 text-2xl text-(--accent) dark:border-zinc-600"
           aria-label="포켓몬 추가"
           :while-tap="{ scale: 0.94, borderColor: 'var(--accent)' }"
           :transition="{ type: 'spring', stiffness: 600, damping: 30 }"

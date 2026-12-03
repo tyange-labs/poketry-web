@@ -40,3 +40,10 @@ body {
 .sprite {
   image-rendering: pixelated;
 }
+
+/* Tailwind 4는 버튼 커서를 기본 화살표로 두므로, 누를 수 있는 것은 손가락 커서로 보인다. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+summary {
+  cursor: pointer;
+}

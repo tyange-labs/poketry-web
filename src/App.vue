@@ -97,6 +97,12 @@ const replacing = ref<Pokemon | null>(null);
 watch(sheetOpen, (o) => {
   if (!o) replacing.value = null;
 });
+// 넓은 화면은 고르는 칸이 항상 떠 있으니, 추가 버튼은 검색창으로 커서를 옮겨 준다.
+function openPicker() {
+  replacing.value = null;
+  sheetOpen.value = true;
+  if (desktop.value) document.querySelector<HTMLInputElement>('input[aria-label="포켓몬 검색"]')?.focus();
+}
 function startReplace(p: Pokemon) {
   replacing.value = p;
   sheetOpen.value = true;
@@ -304,7 +310,7 @@ function undo() {
     <main v-else class="mt-4 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
       <!-- 결과: 엔트리 → 위험 타입 → 타입별 방어 → 채우려면 -->
       <div class="space-y-7">
-        <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @select="startReplace" @add="replacing = null; sheetOpen = true" />
+        <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @select="startReplace" @add="openPicker" />
 
         <BaselineBar
           v-if="baselineIds && baselineTeam.length"
@@ -410,7 +416,7 @@ function undo() {
         class="h-12.5 w-full overflow-hidden rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white dark:text-zinc-950"
         :while-tap="{ scale: 0.97, opacity: 0.85 }"
         :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
-        @click="replacing = null; sheetOpen = true"
+        @click="openPicker"
       >
         포켓몬 추가
       </m.button>
