@@ -8,6 +8,7 @@ import { buildPrompt } from "../prompt";
 import { useTeam } from "../useTeam";
 import BaselineBar from "../components/BaselineBar.vue";
 import AnalysisSkeleton from "../components/AnalysisSkeleton.vue";
+import Reveal from "../components/Reveal.vue";
 import DefenseTable from "../components/DefenseTable.vue";
 import MoveBrowser from "../components/MoveBrowser.vue";
 import PokemonPicker from "../components/PokemonPicker.vue";
@@ -109,26 +110,31 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
 </script>
 
 <template>
-<div class="fade-in">
+<div>
   <main class="mt-4">
     <!-- 결과: 엔트리 → 위험 타입 → 타입별 방어 → 채우려면 -->
     <div class="space-y-7">
       <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @select="startReplace" @add="openPicker" />
 
-      <BaselineBar
-        v-if="baselineIds && baselineTeam.length"
-        :same="atBaseline"
-        @restore="change([...(baselineIds ?? [])], null)"
-        @overwrite="setBaseline(shownTeamIds)"
-      />
+      <Reveal v-if="baselineIds && baselineTeam.length" :index="1">
+        <BaselineBar
+          :same="atBaseline"
+          @restore="change([...(baselineIds ?? [])], null)"
+          @overwrite="setBaseline(shownTeamIds)"
+        />
+      </Reveal>
 
       <p v-if="analyzeError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
         분석하지 못했어요: {{ analyzeError }}
       </p>
-      <p v-if="!teamIds.length" class="px-1 text-[15px] leading-relaxed text-zinc-500">
+      <!-- 뼈대 → 결과: 뼈대가 먼저 사라지고(wait) 결과의 블록이 위에서부터 차례로 떠오른다(Reveal). -->
+      <AnimatePresence mode="wait" :initial="false">
+      <m.p v-if="!teamIds.length" key="empty" class="px-1 text-[15px] leading-relaxed text-zinc-500" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :exit="{ opacity: 0 }" :transition="{ duration: 0.15 }">
         포켓몬을 추가하면 약점 타입과 보완 추천이 나와요.
-      </p>
-      <div v-else-if="shownAnalysis && stats" class="fade-in space-y-7 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
+      </m.p>
+      <m.div v-else-if="shownAnalysis && stats" key="analysis" :exit="{ opacity: 0 }" :transition="{ duration: 0.12 }">
+       <div class="space-y-7 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
+        <Reveal :index="0">
         <DefenseTable
         v-model:sort="defenseSort"
         :shown-sort="shownSort"
@@ -138,8 +144,12 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
         :team="shownAnalysis.team"
         :fix-types="fixTypes"
       />
-        <SlotPlanView v-if="shownAnalysis.plan" :plan="shownAnalysis.plan" :chains="chains" :team-ids="shownTeamIds" :taken="taken" @pick="add" />
-        <MoveBrowser :team="shownAnalysis.team" />
+        </Reveal>
+        <Reveal v-if="shownAnalysis.plan" :index="1">
+          <SlotPlanView :plan="shownAnalysis.plan" :chains="chains" :team-ids="shownTeamIds" :taken="taken" @pick="add" />
+        </Reveal>
+        <Reveal :index="2"><MoveBrowser :team="shownAnalysis.team" /></Reveal>
+        <Reveal :index="3">
         <m.button
           type="button"
           class="relative flex min-h-12 w-full items-center justify-center overflow-hidden rounded-xl bg-white px-4 text-[15px] font-medium whitespace-nowrap text-(--accent) ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800"
@@ -160,9 +170,14 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
             >
           </AnimatePresence>
         </m.button>
-      </div>
+        </Reveal>
+       </div>
+      </m.div>
       <!-- 분석 결과가 오기 전(첫 로딩)에는 방어 표 자리에 뼈대를 둔다 -->
-      <AnalysisSkeleton v-else-if="!analyzeError" />
+      <m.div v-else-if="!analyzeError" key="skeleton" :exit="{ opacity: 0 }" :transition="{ duration: 0.15 }">
+        <AnalysisSkeleton />
+      </m.div>
+      </AnimatePresence>
     </div>
 
     <!-- 포켓몬 고르기: 좁은 화면에서는 시트, 넓은 화면에서는 가운데 열 -->

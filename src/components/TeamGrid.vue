@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { AnimatePresence, m } from "motion-v";
-import { computed } from "vue";
+import { computed, onMounted, ref } from "vue";
 import type { Pokemon } from "../api";
 import { MAX_TEAM } from "../team";
 import PokeSprite from "./PokeSprite.vue";
 import TypeBadge from "./TypeBadge.vue";
-import { SPRING } from "../motion";
+import { SPRING, stagger } from "../motion";
 
 // pending: 이미지가 날아오는 중이라 아직 빈자리로 보이는 칸. landed: 날아와서 채워지는 칸(튀어 오르며 나타난다).
 const props = defineProps<{ team: Pokemon[]; changedId: number | null; pending: Set<number>; landed: Set<number> }>();
 defineEmits<{ remove: [id: number]; select: [pokemon: Pokemon]; add: [] }>();
 const empty = computed(() => MAX_TEAM - props.team.length);
+// 화면이 처음 열릴 때만 카드가 왼쪽 위부터 차례로 떠오른다(뼈대가 사라진 뒤 한꺼번에 뿅 나타나지 않게). 이후에 들어오는 카드는 기존 연출을 쓴다.
+const first = ref(true);
+onMounted(() => setTimeout(() => (first.value = false), 900));
 // 이름은 줄바꿈하지 않는다. 대신 길수록 글자를 조금 줄여서 칸 안에 한 줄로 담는다.
 const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.length === 5 ? "text-[14px]" : name.length === 6 ? "text-[13px]" : "text-[12px]");
 </script>
@@ -34,7 +37,8 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
         <span>/{{ MAX_TEAM }}</span>
       </span>
     </h2>
-    <AnimatePresence as="ul" mode="popLayout" :initial="false" class="grid grid-cols-3 gap-2">
+    <!-- initial를 끄지 않는다: 켜 두어야 처음 열릴 때 카드의 initial(차례로 떠오름)이 적용된다. 그 뒤에 들어오는 카드는 first가 꺼져 있어 움직이지 않는다. -->
+    <AnimatePresence as="ul" mode="popLayout" class="grid grid-cols-3 gap-2">
       <m.li
         v-for="(p, i) in team"
         :key="p.id"
@@ -48,9 +52,9 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
         <div v-if="pending.has(p.id)" class="min-h-14 rounded-xl border-[1.5px] border-dashed border-zinc-400 dark:border-zinc-600" />
         <m.div
           v-else
-          :initial="landed.has(p.id) ? { scale: 0.86, opacity: 0 } : false"
-          :animate="{ scale: 1, opacity: 1 }"
-          :transition="SPRING.bounce"
+          :initial="landed.has(p.id) ? { scale: 0.86, opacity: 0 } : first ? { opacity: 0, y: 12 } : false"
+          :animate="{ scale: 1, opacity: 1, y: 0 }"
+          :transition="first ? { ...SPRING.list, delay: stagger(i, 0.06, 6) } : SPRING.bounce"
           class="relative rounded-xl bg-white ring-1 transition-colors dark:bg-zinc-900"
           :class="p.id === changedId ? 'ring-2 ring-(--accent)' : 'ring-zinc-200 dark:ring-zinc-800'"
         >
