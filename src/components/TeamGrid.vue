@@ -92,17 +92,20 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
           </m.button>
         </m.div>
       </m.li>
+      <!-- 어느 빈 칸을 눌러도 같은 "추가"라서 다음 칸 하나만 누를 수 있게 한다. 나머지는 자리만 보여 주는 조용한 칸. -->
       <m.li v-for="n in empty" :key="`empty-${n}`" layout :data-team-slot="team.length + n - 1" :exit="{ opacity: 0 }" class="flex min-w-0">
         <m.button
+          v-if="n === 1"
           type="button"
-          class="flex min-h-14 w-full flex-1 items-center justify-center rounded-xl border-[1.5px] border-dashed border-zinc-400 text-2xl text-(--accent) dark:border-zinc-600"
-          aria-label="포켓몬 추가"
-          :while-tap="{ scale: 0.94, borderColor: 'var(--accent)' }"
+          class="flex min-h-14 w-full flex-1 items-center justify-center gap-1 rounded-xl border-[1.5px] border-dashed border-(--accent) bg-(--accent)/5 text-[15px] font-medium text-(--accent)"
+          :while-tap="{ scale: 0.94 }"
           :transition="SPRING.tap"
           @click="$emit('add')"
         >
-          <m.span class="inline-block" :while-tap="{ rotate: 90, scale: 1.25 }" :transition="SPRING.bounce">+</m.span>
+          <m.span class="inline-block text-xl leading-none" :while-tap="{ rotate: 90, scale: 1.25 }" :transition="SPRING.bounce">+</m.span>
+          추가
         </m.button>
+        <div v-else aria-hidden="true" class="min-h-14 w-full flex-1 rounded-xl bg-zinc-200/50 dark:bg-zinc-800/40" />
       </m.li>
     </AnimatePresence>
   </section>
