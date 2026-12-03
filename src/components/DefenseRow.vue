@@ -2,7 +2,7 @@
 import { AnimatePresence, m } from "motion-v";
 import { computed } from "vue";
 import type { Pokemon, WeaknessRow } from "../api";
-import { STATUS_LABEL, type Status } from "../score";
+import type { Status } from "../score";
 import MemberStack from "./MemberStack.vue";
 import PokeSprite from "./PokeSprite.vue";
 import TypeBadge from "./TypeBadge.vue";
@@ -11,7 +11,6 @@ import TypeBadge from "./TypeBadge.vue";
 const props = defineProps<{ w: WeaknessRow; status: Status; team: Pokemon[]; openKey: string | null; plain?: boolean }>();
 const emit = defineEmits<{ open: [key: string | null] }>();
 
-const dot: Record<Status, string> = { weak: "bg-red-600 dark:bg-red-400", tie: "bg-amber-600 dark:bg-amber-400", ok: "" };
 const num = (n: number) => (n > 0 ? String(n) : "–");
 const byId = computed(() => new Map(props.team.map((p) => [p.id, p])));
 const pick = (ids: number[]) => ids.map((id) => byId.value.get(id)).filter((p): p is Pokemon => !!p);
@@ -29,9 +28,6 @@ const openGroup = computed(() => groups.value.find((g) => props.openKey === key(
   <div class="relative grid min-h-11 grid-cols-[minmax(0,1fr)_5rem_4.25rem_4.25rem] items-center gap-1" :class="plain ? 'text-zinc-500' : ''">
     <span class="flex items-center gap-2">
       <TypeBadge :type="w.attack_type" size="lg" />
-      <span v-if="status !== 'ok'" class="inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap text-zinc-900 dark:text-zinc-100">
-        <i class="size-2 rounded-full" :class="dot[status]" />{{ STATUS_LABEL[status] }}
-      </span>
     </span>
     <span v-for="g in groups" :key="g.kind" data-stack-root class="flex items-center justify-end gap-1">
       <MemberStack

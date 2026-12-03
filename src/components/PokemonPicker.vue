@@ -8,8 +8,16 @@ import { TYPES, typeColor } from "../types";
 import AnimatedNumber from "./AnimatedNumber.vue";
 import TypeBadge from "./TypeBadge.vue";
 
-const props = defineProps<{ all: Pokemon[]; teamIds: number[] }>();
-const emit = defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon] }>();
+const props = defineProps<{ all: Pokemon[]; teamIds: number[]; replacing?: Pokemon | null }>();
+const emit = defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon]; cancel: [] }>();
+const input = ref<HTMLInputElement | null>(null);
+// 엔트리에서 바꿀 포켓몬을 눌러 열리면 바로 검색할 수 있게 입력칸에 커서를 둔다.
+watch(
+  () => props.replacing,
+  (r) => {
+    if (r) setTimeout(() => input.value?.focus(), 60);
+  },
+);
 
 const query = ref("");
 const type = ref<string | null>(null);
@@ -23,14 +31,19 @@ function pick(id: number) {
   emit("pick", id);
   query.value = "";
 }
-const full = computed(() => props.teamIds.length >= MAX_TEAM);
+const full = computed(() => !props.replacing && props.teamIds.length >= MAX_TEAM);
 </script>
 
 <template>
   <section>
+    <p v-if="replacing" class="mb-2 flex items-center justify-between rounded-xl bg-white px-4 py-2 text-[15px] ring-1 ring-(--accent) dark:bg-zinc-900">
+      <span><b>{{ replacing.name }}</b>을(를) 바꿀 포켓몬을 고르세요</span>
+      <button type="button" class="min-h-9 pl-3 text-(--accent)" @click="emit('cancel')">취소</button>
+    </p>
     <label class="flex h-9 items-center gap-2 rounded-[10px] bg-zinc-200/60 px-3 text-zinc-500 dark:bg-zinc-800">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
       <input
+        ref="input"
         v-model="query"
         type="search"
         placeholder="이름 또는 도감 번호"
@@ -83,7 +96,7 @@ const full = computed(() => props.teamIds.length >= MAX_TEAM);
           type="button"
           class="min-h-11 min-w-12 px-3 text-[15px] font-semibold text-(--accent) disabled:text-zinc-400"
           :disabled="full || teamIds.includes(p.id)"
-          :aria-label="`${p.name} 팀에 넣기`"
+          :aria-label="replacing ? `${p.name}(으)로 교체` : `${p.name} 팀에 넣기`"
           :while-tap="full || teamIds.includes(p.id) ? undefined : { scale: 0.85 }"
           :transition="{ type: 'spring', stiffness: 600, damping: 24 }"
           @click="pick(p.id)"
@@ -96,7 +109,7 @@ const full = computed(() => props.teamIds.length >= MAX_TEAM);
               :animate="{ scale: 1, opacity: 1 }"
               :exit="{ scale: 0.4, opacity: 0 }"
               :transition="{ type: 'spring', stiffness: 600, damping: 20 }"
-              >{{ teamIds.includes(p.id) ? "✓" : "추가" }}</m.span
+              >{{ teamIds.includes(p.id) ? "✓" : replacing ? "교체" : "추가" }}</m.span
             >
           </AnimatePresence>
         </m.button>

@@ -6,7 +6,7 @@ import { createAddChoreography } from "./addSequence";
 import { chainOf } from "./evolution";
 import { type AddOrigin, playFlight } from "./flight";
 import type { EntryStats } from "./score";
-import { loadBaseline, sameTeam, saveBaseline } from "./baseline";
+import { loadBaseline, loadTeam, sameTeam, saveBaseline, saveTeam } from "./baseline";
 import { buildPrompt } from "./prompt";
 import { addMember, MAX_TEAM, parseTeam, replaceMember, teamSearch } from "./team";
 import BaselineBar from "./components/BaselineBar.vue";
@@ -18,7 +18,6 @@ import DefenseTable from "./components/DefenseTable.vue";
 import WeakFixList from "./components/WeakFixList.vue";
 import SlotPlanView from "./components/SlotPlanView.vue";
 import TeamGrid from "./components/TeamGrid.vue";
-import Verdict from "./components/Verdict.vue";
 
 const pokedex = shallowRef<Pokemon[]>([]);
 const chains = shallowRef<EvolutionNode[]>([]);
@@ -93,6 +92,25 @@ async function copyPrompt() {
 // 좁은 화면: 포켓몬 고르기는 아래에서 올라오는 시트, 점수는 한 화면 더. 넓은 화면에서는 세 열로 나란히.
 const loadMotionFeatures = () => import("./motionFeatures").then((mod) => mod.domMax);
 const sheetOpen = ref(false);
+// 엔트리의 포켓몬을 눌러 바꾸는 중이면 그 포켓몬. 고르면 그 자리에서 교체된다.
+const replacing = ref<Pokemon | null>(null);
+watch(sheetOpen, (o) => {
+  if (!o) replacing.value = null;
+});
+function startReplace(p: Pokemon) {
+  replacing.value = p;
+  sheetOpen.value = true;
+}
+function pickFromSheet(id: number, origin?: AddOrigin) {
+  const target = replacing.value;
+  if (target) {
+    replacing.value = null;
+    sheetOpen.value = false;
+    swap(target.id, id);
+    return;
+  }
+  add(id, origin);
+}
 const query = typeof matchMedia === "function" ? matchMedia("(min-width: 1024px)") : null;
 const desktop = ref(!!query?.matches);
 const syncDesktop = () => (desktop.value = !!query?.matches);
@@ -129,7 +147,9 @@ onMounted(async () => {
     const [dex, evo] = await Promise.all([fetchPokedex(), fetchEvolutions()]);
     pokedex.value = dex;
     chains.value = evo;
-    teamIds.value = parseTeam(location.search, (id) => byId.value.has(id));
+    const known = (id: number) => byId.value.has(id);
+    const fromUrl = parseTeam(location.search, known);
+    teamIds.value = fromUrl.length ? fromUrl : (loadTeam(known) ?? []);
     baselineIds.value = loadBaseline((id) => byId.value.has(id));
     if (!baselineIds.value && teamIds.value.length === MAX_TEAM) setBaseline(teamIds.value);
     ready.value = true;
@@ -150,6 +170,7 @@ watch(desktop, (d) => {
 
 let controller: AbortController | null = null;
 watch(teamIds, async (ids) => {
+  if (ready.value) saveTeam(ids);
   if (!baselineIds.value && ids.length === MAX_TEAM) setBaseline(ids);
   history.replaceState(null, "", `${location.pathname}${teamSearch(location.search, ids)}${location.hash}`);
   controller?.abort();
@@ -283,14 +304,10 @@ function undo() {
     <main v-else class="mt-4 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
       <!-- 결과: 엔트리 → 위험 타입 → 타입별 방어 → 채우려면 -->
       <div class="space-y-7">
-        <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @info="shown = $event" @add="sheetOpen = true" />
+        <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @select="startReplace" @add="replacing = null; sheetOpen = true" />
 
         <BaselineBar
-          v-if="baselineIds && baselineTeam.length && shownAnalysis"
-          :baseline="baselineTeam"
-          :team="shownAnalysis.team"
-          :base="baselineAnalysis"
-          :now="shownAnalysis"
+          v-if="baselineIds && baselineTeam.length"
           :same="atBaseline"
           @restore="change([...(baselineIds ?? [])], null)"
           @overwrite="setBaseline(shownTeamIds)"
@@ -303,9 +320,6 @@ function undo() {
           포켓몬을 추가하면 위험한 타입과 추천이 나와요.
         </p>
         <div v-else-if="shownAnalysis && stats" class="space-y-7 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
-          <div>
-            <Verdict :weaknesses="shownAnalysis.weaknesses" :stats="stats" :previous="previous" />
-          </div>
           <DefenseTable :weaknesses="shownAnalysis.weaknesses" :weak-spots="shownAnalysis.weak_spots" :team="shownAnalysis.team" />
           <SlotPlanView v-if="shownAnalysis.plan" :plan="shownAnalysis.plan" :chains="chains" :team-ids="shownTeamIds" :taken="taken" @pick="add" />
           <WeakFixList
@@ -372,12 +386,12 @@ function undo() {
           <i class="mx-auto mt-1.5 h-1.25 w-9 rounded-full bg-zinc-300 dark:bg-zinc-700" />
           <div class="flex min-h-11 items-center justify-between px-2">
             <span class="w-16" />
-            <span class="font-semibold">포켓몬 추가</span>
+            <span class="font-semibold">{{ replacing ? "포켓몬 교체" : "포켓몬 추가" }}</span>
             <button type="button" class="min-h-11 w-16 text-[17px] text-(--accent)" @pointerdown.stop @click="sheetOpen = false">닫기</button>
           </div>
         </div>
         <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:overflow-visible lg:p-0">
-          <PokemonPicker :all="pokedex" :team-ids="teamIds" @pick="add" @info="shown = $event" />
+          <PokemonPicker :all="pokedex" :team-ids="teamIds" :replacing="replacing" @pick="pickFromSheet" @cancel="replacing = null" @info="shown = $event" />
         </div>
       </m.aside>
     </main>
@@ -396,7 +410,7 @@ function undo() {
         class="h-12.5 w-full overflow-hidden rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white dark:text-zinc-950"
         :while-tap="{ scale: 0.97, opacity: 0.85 }"
         :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
-        @click="sheetOpen = true"
+        @click="replacing = null; sheetOpen = true"
       >
         <AnimatePresence mode="popLayout" :initial="false">
           <m.span

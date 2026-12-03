@@ -8,7 +8,7 @@ import TypeBadge from "./TypeBadge.vue";
 
 // pending: 이미지가 날아오는 중이라 아직 빈자리로 보이는 칸. landed: 날아와서 채워지는 칸(튀어 오르며 나타난다).
 const props = defineProps<{ team: Pokemon[]; changedId: number | null; pending: Set<number>; landed: Set<number> }>();
-defineEmits<{ remove: [id: number]; info: [pokemon: Pokemon]; add: [] }>();
+defineEmits<{ remove: [id: number]; select: [pokemon: Pokemon]; add: [] }>();
 const empty = computed(() => MAX_TEAM - props.team.length);
 // 이름은 줄바꿈하지 않는다. 대신 길수록 글자를 조금 줄여서 칸 안에 한 줄로 담는다.
 const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.length === 5 ? "text-[14px]" : name.length === 6 ? "text-[13px]" : "text-[12px]");
@@ -66,10 +66,10 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
           <m.button
             type="button"
             class="flex min-h-14 w-full flex-col items-start justify-center gap-1 rounded-xl px-2.5 pt-2 pb-2.5 text-left"
-            :title="`${p.name} 진화 계통 보기`"
+            :title="`${p.name} 바꾸기`"
             :while-tap="{ scale: 0.96 }"
             :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
-            @click="$emit('info', p)"
+            @click="$emit('select', p)"
           >
             <PokeSprite :pokemon="p" :size="44" class="-mt-1 -ml-1" />
             <span class="w-full font-semibold whitespace-nowrap" :class="nameSize(p.name)">{{ p.name }}</span>
