@@ -47,11 +47,8 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", outside));
 
 <template>
   <section aria-label="타입별 방어">
-    <h2 class="mb-1.5 flex items-baseline justify-between px-4 text-[13px] font-medium text-zinc-500">
-      <span>타입별 방어</span>
-      <span class="font-normal">팀원 수</span>
-    </h2>
-    <div class="mb-2 flex justify-end">
+    <div class="mb-2 flex items-center justify-between">
+      <h2 class="px-4 text-[13px] font-medium text-zinc-500">타입별 방어</h2>
       <div role="group" aria-label="정렬" class="inline-flex rounded-lg bg-zinc-200/60 p-0.5 text-xs dark:bg-zinc-800">
         <button
           v-for="o in SORTS"
