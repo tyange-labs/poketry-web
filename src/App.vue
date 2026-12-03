@@ -399,7 +399,7 @@ function undo() {
       </m.aside>
     </main>
 
-    <footer class="mt-auto px-1 pt-12 text-xs leading-relaxed text-zinc-500">
+    <footer class="mt-auto pt-12 text-center text-xs leading-relaxed text-balance text-zinc-500">
       비공식 팬 도구예요. 포켓몬 이미지는 <a class="underline" href="https://github.com/PokeAPI/sprites">PokeAPI/sprites</a>에서 가져오며,
       Pokémon © Nintendo · Creatures · GAME FREAK.
     </footer>
@@ -410,7 +410,7 @@ function undo() {
     >
       <m.button
         type="button"
-        class="mx-auto block h-12.5 w-full max-w-lg overflow-hidden rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white dark:text-zinc-950"
+        class="mx-auto block h-12.5 w-full max-w-[30rem] overflow-hidden rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white dark:text-zinc-950"
         :while-tap="{ scale: 0.97, opacity: 0.85 }"
         :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
         @click="openPicker"
