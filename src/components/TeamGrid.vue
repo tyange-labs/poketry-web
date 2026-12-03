@@ -20,7 +20,7 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
 
 <template>
   <section aria-label="내 엔트리">
-    <h2 class="mb-1.5 flex items-baseline justify-between px-4 text-[13px] font-medium text-zinc-500">
+    <h2 class="mb-1 flex h-10 items-center justify-between px-4 text-[13px] font-medium text-zinc-500">
       <span>내 엔트리</span>
       <span class="inline-flex tabular-nums">
         <!-- 마릿수가 바뀌면 숫자가 위아래로 굴러서 바뀐다 -->

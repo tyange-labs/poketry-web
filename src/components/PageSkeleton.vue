@@ -7,9 +7,9 @@ defineProps<{ variant: "home" | "fix" }>();
 
 <template>
   <div role="status" aria-label="불러오는 중" class="mt-4">
-    <div v-if="variant === 'home'" class="space-y-7">
+    <div v-if="variant === 'home'" class="space-y-6">
       <section>
-        <div class="mb-1.5 flex items-baseline justify-between px-4"><i class="skeleton h-3.5 w-16 rounded-full" /><i class="skeleton h-3.5 w-8 rounded-full" /></div>
+        <div class="mb-1 flex h-10 items-center justify-between px-4"><i class="skeleton h-3.5 w-16 rounded-full" /><i class="skeleton h-3.5 w-8 rounded-full" /></div>
         <div class="grid grid-cols-3 gap-2">
           <div v-for="n in 6" :key="n" class="h-[105px] rounded-xl bg-white p-2.5 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">
             <i class="skeleton block size-11 rounded-full" />
@@ -18,7 +18,7 @@ defineProps<{ variant: "home" | "fix" }>();
           </div>
         </div>
       </section>
-      <div class="flex gap-2"><i class="skeleton h-11 flex-1 rounded-xl" /><i class="skeleton h-11 flex-1 rounded-xl" /></div>
+      <div class="-mt-3 flex gap-2"><i class="skeleton h-11 flex-1 rounded-xl" /><i class="skeleton h-11 flex-1 rounded-xl" /></div>
       <AnalysisSkeleton />
     </div>
     <div v-else class="space-y-5">

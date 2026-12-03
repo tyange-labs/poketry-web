@@ -23,7 +23,7 @@ function overwrite() {
 </script>
 
 <template>
-  <div class="-mt-4 flex gap-2" aria-label="기준 엔트리">
+  <div class="-mt-3 flex gap-2" aria-label="기준 엔트리">
     <m.button
       type="button"
       class="min-h-11 flex-1 rounded-xl bg-zinc-100 px-2 text-[14px] font-medium whitespace-nowrap transition-colors disabled:text-zinc-400 dark:bg-zinc-800"
