@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Search } from "@lucide/vue";
 import { AnimatePresence, m, useDragControls } from "motion-v";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { fetchMoves, type Pokemon } from "../api";
@@ -186,13 +187,13 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
       :drag-elastic="{ top: 0, bottom: 0.7 }"
       :on-drag-end="onSheetDragEnd"
       :inert="!sheetOpen"
-      aria-label="포켓몬 추가"
+      aria-label="포켓몬 찾기"
     >
       <div class="flex shrink-0 touch-none flex-col" @pointerdown="sheetDrag.start($event)">
         <i class="mx-auto mt-1.5 h-1.25 w-9 rounded-full bg-zinc-300 dark:bg-zinc-700" />
         <div class="flex min-h-11 items-center justify-between px-2">
           <span class="w-16" />
-          <span class="font-semibold">{{ replacing ? "포켓몬 교체" : "포켓몬 추가" }}</span>
+          <span class="font-semibold">{{ replacing ? "포켓몬 교체" : "포켓몬 찾기" }}</span>
           <button type="button" class="min-h-11 w-16 text-[17px] text-(--accent)" @pointerdown.stop @click="sheetOpen = false">닫기</button>
         </div>
       </div>
@@ -207,12 +208,13 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
   >
     <m.button
       type="button"
-      class="mx-auto block h-12.5 w-full max-w-[30rem] overflow-hidden rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white dark:text-zinc-950"
-      :while-tap="{ scale: 0.97, opacity: 0.85 }"
+      class="mx-auto flex h-12 w-full max-w-[30rem] items-center justify-center gap-2 overflow-hidden rounded-[14px] bg-zinc-200/70 text-[16px] font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+      :while-tap="{ scale: 0.97, opacity: 0.8 }"
       :transition="SPRING.tap"
       @click="openPicker"
     >
-      포켓몬 추가
+      <Search :size="18" :stroke-width="1.9" aria-hidden="true" />
+      포켓몬 찾기
     </m.button>
   </div>
 
