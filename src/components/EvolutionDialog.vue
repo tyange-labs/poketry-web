@@ -38,7 +38,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
           ×
         </button>
       </div>
-      <div v-if="chain" class="overflow-x-auto pb-2">
+      <div v-if="chain" class="overflow-x-auto p-1 pb-2">
         <EvolutionBranch
           :node="chain"
           :forms="forms"

@@ -8,10 +8,7 @@ defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon] }>();
 
 <template>
   <div class="flex items-start gap-3">
-    <div
-      class="w-44 shrink-0 space-y-1.5 rounded-2xl p-1.5"
-      :class="node.species_id === current ? 'bg-amber-50 ring-1 ring-amber-300 dark:bg-amber-950/30 dark:ring-amber-700' : ''"
-    >
+    <div class="w-44 shrink-0 space-y-1.5">
       <template v-if="forms.get(node.species_id)?.length">
         <MonCard
           v-for="p in forms.get(node.species_id)"
@@ -19,6 +16,7 @@ defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon] }>();
           :pokemon="p"
           :disabled="full || teamIds.includes(p.id)"
           action="팀에 넣기"
+          :class="node.species_id === current ? 'border-(--accent)! ring-1 ring-(--accent)' : ''"
           no-info
           @pick="$emit('pick', p.id)"
         />
