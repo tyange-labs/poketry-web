@@ -163,6 +163,14 @@ export interface PokemonMoves {
   groups: MoveTypeGroup[];
 }
 
+/** 한 공격 타입(팀원의 자속)이 굉장한(×2)·통하지 않는(×0) 방어 타입. */
+export interface TypeOffense {
+  attack_type: string;
+  member_ids: number[];
+  effective: string[];
+  immune: string[];
+}
+
 export interface Analysis {
   team: Pokemon[];
   weaknesses: WeaknessRow[];
@@ -172,6 +180,7 @@ export interface Analysis {
   member_swaps?: MemberSwaps[];
   offense?: Offense;
   weak_fixes?: WeakFix[];
+  type_offense?: TypeOffense[];
 }
 
 interface Envelope<T> {
