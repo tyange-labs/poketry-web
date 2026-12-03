@@ -262,7 +262,7 @@ function undo() {
 <template>
   <LazyMotion :features="loadMotionFeatures">
   <MotionConfig reduced-motion="user">
-  <div class="mx-auto flex min-h-dvh max-w-xl flex-col px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-40">
+  <div class="mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-40">
     <header class="mb-2 flex items-center justify-between">
       <h1 class="px-1 pt-1 text-[2.125rem] leading-tight font-bold tracking-tight">poketry</h1>
       <div class="flex">
@@ -372,7 +372,7 @@ function undo() {
         />
       </AnimatePresence>
       <m.aside
-        class="fixed inset-x-0 top-24 bottom-0 z-30 mx-auto flex max-w-xl flex-col rounded-t-2xl bg-zinc-50 shadow-2xl dark:bg-zinc-950"
+        class="fixed inset-x-0 top-24 bottom-0 z-30 mx-auto flex max-w-lg flex-col rounded-t-2xl bg-zinc-50 shadow-2xl dark:bg-zinc-950"
         :initial="false"
         :animate="{ y: sheetOpen ? 0 : '100%' }"
         :transition="{ type: 'spring', stiffness: 380, damping: 42 }"
@@ -410,7 +410,7 @@ function undo() {
     >
       <m.button
         type="button"
-        class="mx-auto block h-12.5 w-full max-w-xl overflow-hidden rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white dark:text-zinc-950"
+        class="mx-auto block h-12.5 w-full max-w-lg overflow-hidden rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white dark:text-zinc-950"
         :while-tap="{ scale: 0.97, opacity: 0.85 }"
         :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
         @click="openPicker"
