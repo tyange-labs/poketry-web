@@ -44,11 +44,18 @@ poketry-web의 모든 움직임은 이 문서의 원칙과 `src/motion.ts`의 �
    스피너보다 뼈대를 쓴다(자리가 튀지 않는다). 순서만 바뀔 때는 화면 전체를 흐리지 않는다(팀이 바뀔 때만 흐림).
 3. 결과가 요청한 것과 다르면(`sortLoading`) 화면의 줄은 새 결과가 도착해야 움직인다. 버튼 표시는 바로 바뀌고 줄은 `shownSort` 기준으로 그린다.
 
+### 첫 로딩
+화면이 요소별로 뚝뚝 끊겨 나타나지 않게, **틀을 먼저 깔고 한 번에 바꾼다.**
+- 도감을 받는 동안: `PageSkeleton`(홈은 엔트리 6칸 + 버튼 + 방어 표, 보완 화면은 뒤로 링크 + 아바타 + 카드)을 실제와 같은 배치·높이로 둔다.
+- 도감은 왔고 분석 결과를 기다리는 동안: 엔트리는 그대로 보여 주고 방어 표 자리에만 `AnalysisSkeleton`을 둔다.
+- 뼈대는 `.skeleton`(옅은 띠가 흐르는 shimmer, `style.css`)을 쓴다. 움직임 줄이기에서는 가만히 둔다. 실제 내용으로 바뀔 때는 `.fade-in`(0.28초, `backwards`라서 `opacity-50` 같은 다른 불투명도를 덮지 않는다)으로 한 번만 나타난다.
+- 새 화면을 만들 때도 같은 원칙: 뼈대의 높이·간격을 실제 화면과 맞춘다(자리가 튀지 않게).
+
 ## 4. 만든 패턴과 위치
 
 - **펼침 상자**: `components/Fold.vue` + `motion.ts`의 `fold`. 항목은 안쪽에서 `POP` + `stagger`.
 - **정렬 전환**: `components/DefenseTable.vue` — `mode="wait"` 바깥 상자(0.12초 페이드) + 안쪽 줄 `stagger`. 처음 한 번은 움직이지 않는다(`swapped`).
-- **뼈대**: `components/SkeletonRows.vue`.
+- **뼈대**: `components/SkeletonRows.vue`(줄), `AnalysisSkeleton.vue`(방어 표), `PageSkeleton.vue`(첫 화면).
 - **맨 위로**: `components/ScrollTopButton.vue` — 하단 바 위에 `sticky bottom-28`로 떠 있는 작은 둥근 버튼. 긴 화면 하나당 하나만 둔다. 맨 위 160px 안이 보이는 동안은 숨기고(자리는 유지), 넘어가면 페이드·스케일로 나타난다.
 - **펼친 채로 시작하는 목록**: `WeakFixList`·`FixMemberBlock`·`FixOptionRow`의 `expanded` — 더 보기 버튼과 맨 위로 버튼을 없애고, 화면(`FixPage`)이 맨 위로 버튼을 한 번만 둔다.
 - **엔트리로 포커스**: `useTeam.focusEntry` — 화면 밖일 때만 `smoothScrollTo`.

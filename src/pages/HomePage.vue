@@ -7,6 +7,7 @@ import type { AddOrigin } from "../flight";
 import { buildPrompt } from "../prompt";
 import { useTeam } from "../useTeam";
 import BaselineBar from "../components/BaselineBar.vue";
+import AnalysisSkeleton from "../components/AnalysisSkeleton.vue";
 import DefenseTable from "../components/DefenseTable.vue";
 import MoveBrowser from "../components/MoveBrowser.vue";
 import PokemonPicker from "../components/PokemonPicker.vue";
@@ -108,7 +109,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
 </script>
 
 <template>
-<div>
+<div class="fade-in">
   <main class="mt-4">
     <!-- 결과: 엔트리 → 위험 타입 → 타입별 방어 → 채우려면 -->
     <div class="space-y-7">
@@ -127,7 +128,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
       <p v-if="!teamIds.length" class="px-1 text-[15px] leading-relaxed text-zinc-500">
         포켓몬을 추가하면 약점 타입과 보완 추천이 나와요.
       </p>
-      <div v-else-if="shownAnalysis && stats" class="space-y-7 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
+      <div v-else-if="shownAnalysis && stats" class="fade-in space-y-7 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
         <DefenseTable
         v-model:sort="defenseSort"
         :shown-sort="shownSort"
@@ -160,6 +161,8 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
           </AnimatePresence>
         </m.button>
       </div>
+      <!-- 분석 결과가 오기 전(첫 로딩)에는 방어 표 자리에 뼈대를 둔다 -->
+      <AnalysisSkeleton v-else-if="!analyzeError" />
     </div>
 
     <!-- 포켓몬 고르기: 좁은 화면에서는 시트, 넓은 화면에서는 가운데 열 -->

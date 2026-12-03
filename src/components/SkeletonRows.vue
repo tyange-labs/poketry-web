@@ -4,12 +4,12 @@ withDefaults(defineProps<{ count?: number }>(), { count: 7 });
 </script>
 
 <template>
-  <ul aria-hidden="true" class="animate-pulse motion-reduce:animate-none">
+  <ul aria-hidden="true">
     <li v-for="n in count" :key="n" class="flex min-h-11 items-center gap-3 border-t border-zinc-100 dark:border-zinc-800">
-      <i class="h-5 w-16 rounded-full bg-zinc-200 dark:bg-zinc-700" />
-      <i class="ml-auto h-5 w-14 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-      <i class="h-5 w-10 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-      <i class="h-5 w-8 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+      <i class="h-5 w-16 rounded-full skeleton" />
+      <i class="ml-auto h-5 w-14 rounded-full skeleton" />
+      <i class="h-5 w-10 rounded-full skeleton" />
+      <i class="h-5 w-8 rounded-full skeleton" />
     </li>
   </ul>
 </template>

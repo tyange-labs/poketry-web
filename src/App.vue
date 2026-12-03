@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from "./components/PageSkeleton.vue";
 import { Redo2, Undo2 } from "@lucide/vue";
 import { AnimatePresence, LazyMotion, m, MotionConfig } from "motion-v";
 import { onMounted, watch } from "vue";
@@ -89,7 +90,7 @@ watch(
     <p v-if="loadError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
       도감을 불러오지 못했어요: {{ loadError }}
     </p>
-    <p v-else-if="!ready" class="px-1 text-sm text-zinc-500">도감을 불러오는 중…</p>
+    <PageSkeleton v-else-if="!ready" :variant="route.name === 'fix' ? 'fix' : 'home'" />
     <RouterView v-else />
 
     <footer class="mt-auto pt-12 text-center text-xs leading-relaxed text-balance text-zinc-500">
