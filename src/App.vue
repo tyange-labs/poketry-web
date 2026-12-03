@@ -31,7 +31,7 @@ watch(
 <template>
   <LazyMotion :features="loadMotionFeatures">
   <MotionConfig reduced-motion="user">
-  <div class="mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-40">
+  <div class="mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
     <header class="mb-2 flex items-center justify-between">
       <h1 class="px-1 pt-1 text-[2.125rem] leading-tight font-bold tracking-tight">poketry</h1>
       <div class="flex items-center">
