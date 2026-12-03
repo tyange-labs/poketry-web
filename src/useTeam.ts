@@ -167,8 +167,10 @@ function focusEntry() {
 }
 
 function add(id: number, origin?: AddOrigin) {
+  // 이미 있거나 가득 찼으면 아무 일도 하지 않는다(화면을 엔트리로 스크롤하지도 않는다).
+  if (teamIds.value.includes(id) || full.value) return;
   focusEntry();
-  if (!origin || teamIds.value.includes(id) || full.value) {
+  if (!origin) {
     change(addMember(teamIds.value, id), id);
     return;
   }
@@ -190,6 +192,7 @@ function remove(id: number) {
   );
 }
 function swap(out: number, incoming: number) {
+  if (teamIds.value.includes(incoming)) return;
   focusEntry();
   change(replaceMember(teamIds.value, out, incoming), incoming);
 }
