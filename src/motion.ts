@@ -39,6 +39,9 @@ export const SPRING = {
   bounce: { type: "spring", stiffness: 600, damping: 22 },
 } as const;
 
+/** 뼈대 ↔ 내용 교차 페이드. 나가는 쪽과 들어오는 쪽이 같은 시간 동안 겹쳐서 둘 다 안 보이는 순간(깜빡임)이 없다. */
+export const CROSSFADE = { duration: 0.28, ease: "easeOut" } as const;
+
 /** 항목이 나타날 때의 가벼운 스프링. */
 export const POP = { type: "spring", stiffness: 380, damping: 32 } as const;
 

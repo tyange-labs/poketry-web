@@ -14,7 +14,7 @@ import MoveBrowser from "../components/MoveBrowser.vue";
 import PokemonPicker from "../components/PokemonPicker.vue";
 import SlotPlanView from "../components/SlotPlanView.vue";
 import TeamGrid from "../components/TeamGrid.vue";
-import { SPRING } from "../motion";
+import { CROSSFADE, SPRING } from "../motion";
 
 const {
   pokedex, chains, ready, teamIds, team, analyzing, analyzeError, shownAnalysis, shownTeamIds, stats, shown, changedId, defenseSort, shownSort, sortLoading,
@@ -127,12 +127,12 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
       <p v-if="analyzeError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
         분석하지 못했어요: {{ analyzeError }}
       </p>
-      <!-- 뼈대 → 결과: 뼈대가 먼저 사라지고(wait) 결과의 블록이 위에서부터 차례로 떠오른다(Reveal). -->
-      <AnimatePresence mode="wait" :initial="false">
-      <m.p v-if="!teamIds.length" key="empty" class="px-1 text-[15px] leading-relaxed text-zinc-500" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :exit="{ opacity: 0 }" :transition="{ duration: 0.15 }">
+      <!-- 뼈대 → 결과: 겹쳐서 교차 페이드하고(popLayout), 결과의 블록은 위에서부터 차례로 떠오른다(Reveal). -->
+      <AnimatePresence as="div" class="relative" mode="popLayout" :initial="false">
+      <m.p v-if="!teamIds.length" key="empty" class="px-1 text-[15px] leading-relaxed text-zinc-500" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :exit="{ opacity: 0 }" :transition="CROSSFADE">
         포켓몬을 추가하면 약점 타입과 보완 추천이 나와요.
       </m.p>
-      <m.div v-else-if="shownAnalysis && stats" key="analysis" :exit="{ opacity: 0 }" :transition="{ duration: 0.12 }">
+      <m.div v-else-if="shownAnalysis && stats" key="analysis" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :exit="{ opacity: 0 }" :transition="CROSSFADE">
        <div class="space-y-7 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
         <Reveal :index="0">
         <DefenseTable
@@ -174,7 +174,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
        </div>
       </m.div>
       <!-- 분석 결과가 오기 전(첫 로딩)에는 방어 표 자리에 뼈대를 둔다 -->
-      <m.div v-else-if="!analyzeError" key="skeleton" :exit="{ opacity: 0 }" :transition="{ duration: 0.15 }">
+      <m.div v-else-if="!analyzeError" key="skeleton" :exit="{ opacity: 0 }" :transition="CROSSFADE">
         <AnalysisSkeleton />
       </m.div>
       </AnimatePresence>
