@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Search } from "@lucide/vue";
+import { History, Search } from "@lucide/vue";
 import { AnimatePresence, m, useDragControls } from "motion-v";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { fetchMoves, type Pokemon } from "../api";
@@ -114,25 +114,54 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
   <main class="mt-4">
     <!-- 결과: 엔트리 → 위험 타입 → 타입별 방어 → 채우려면 -->
     <div class="space-y-7">
-      <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @select="startReplace" @add="openPicker" />
+      <!-- 엔트리가 비어 있으면 빈 칸 6개 대신 시작 화면. 하나라도 넣으면 엔트리·분석 화면으로 바뀐다. -->
+      <section v-if="!teamIds.length" class="flex min-h-[58dvh] flex-col items-center justify-center gap-6 px-2 text-center" aria-label="시작하기">
+        <Reveal :index="0">
+          <span class="mx-auto flex size-16 items-center justify-center rounded-full bg-white text-(--accent) ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">
+            <Search :size="28" :stroke-width="1.75" aria-hidden="true" />
+          </span>
+        </Reveal>
+        <Reveal :index="1">
+          <h2 class="text-[1.5rem] leading-snug font-bold tracking-tight">엔트리의 약점을<br />한눈에 확인하세요</h2>
+          <p class="mt-2 text-[15px] leading-relaxed text-zinc-500">포켓몬을 최대 6마리 고르면 약한 타입과<br />보완할 포켓몬을 알려 드려요.</p>
+        </Reveal>
+        <Reveal :index="2" class="flex w-full max-w-xs flex-col gap-2.5">
+          <button
+            type="button"
+            class="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-(--accent) text-[16px] font-medium text-white active:opacity-80 dark:text-zinc-950"
+            @click="openPicker"
+          >
+            <Search :size="18" :stroke-width="1.9" aria-hidden="true" />
+            포켓몬 찾기
+          </button>
+          <button
+            v-if="baselineIds?.length"
+            type="button"
+            class="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-[15px] font-medium ring-1 ring-zinc-200 active:opacity-80 dark:bg-zinc-900 dark:ring-zinc-800"
+            @click="change([...(baselineIds ?? [])], null)"
+          >
+            <History :size="17" :stroke-width="1.9" aria-hidden="true" />
+            기준 엔트리 불러오기
+          </button>
+        </Reveal>
+      </section>
+      <template v-else>
+        <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @select="startReplace" @add="openPicker" />
 
-      <Reveal v-if="baselineIds && baselineTeam.length" :index="1">
-        <BaselineBar
-          :same="atBaseline"
-          @restore="change([...(baselineIds ?? [])], null)"
-          @overwrite="setBaseline(shownTeamIds)"
-        />
-      </Reveal>
-
+        <Reveal v-if="baselineIds && baselineTeam.length" :index="1">
+          <BaselineBar
+            :same="atBaseline"
+            @restore="change([...(baselineIds ?? [])], null)"
+            @overwrite="setBaseline(shownTeamIds)"
+          />
+        </Reveal>
+      </template>
       <p v-if="analyzeError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
         분석하지 못했어요: {{ analyzeError }}
       </p>
       <!-- 뼈대 → 결과: 겹쳐서 교차 페이드하고(popLayout), 결과의 블록은 위에서부터 차례로 떠오른다(Reveal). -->
       <AnimatePresence as="div" class="relative" mode="popLayout" :initial="false">
-      <m.p v-if="!teamIds.length" key="empty" class="px-1 text-[15px] leading-relaxed text-zinc-500" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :exit="{ opacity: 0 }" :transition="CROSSFADE">
-        포켓몬을 추가하면 약점 타입과 보완 추천이 나와요.
-      </m.p>
-      <m.div v-else-if="shownAnalysis && stats" key="analysis" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :exit="{ opacity: 0 }" :transition="CROSSFADE">
+      <m.div v-if="teamIds.length && shownAnalysis && stats" key="analysis" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :exit="{ opacity: 0 }" :transition="CROSSFADE">
        <div class="space-y-7 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
         <Reveal :index="0">
         <DefenseTable
@@ -174,7 +203,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
        </div>
       </m.div>
       <!-- 분석 결과가 오기 전(첫 로딩)에는 방어 표 자리에 뼈대를 둔다 -->
-      <m.div v-else-if="!analyzeError" key="skeleton" :exit="{ opacity: 0 }" :transition="CROSSFADE">
+      <m.div v-else-if="teamIds.length && !analyzeError" key="skeleton" :exit="{ opacity: 0 }" :transition="CROSSFADE">
         <AnalysisSkeleton />
       </m.div>
       </AnimatePresence>
@@ -221,7 +250,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
     </m.aside>
   </main>
   <!-- 바 없이 떠 있는 유리 알약. 뒤의 내용이 비쳐 보이고 바닥에서 살짝 띄운다. -->
-  <div v-if="ready" class="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+  <div v-if="ready && teamIds.length" class="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center pb-[max(1.25rem,env(safe-area-inset-bottom))]">
     <m.button
       type="button"
       class="glass pointer-events-auto flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[16px] font-medium text-zinc-800 dark:text-zinc-100"
