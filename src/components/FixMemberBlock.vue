@@ -2,18 +2,19 @@
 import { m } from "motion-v";
 import { ref, watch } from "vue";
 import type { Pokemon, WeakFixMember, WeakFixOption } from "../api";
-import { POP, stagger } from "../motion";
+import { POP, SPRING, stagger } from "../motion";
 import Fold from "./Fold.vue";
 import FixOptionRow from "./FixOptionRow.vue";
 import PokeSprite from "./PokeSprite.vue";
 import ScrollTopButton from "./ScrollTopButton.vue";
 
 const FIRST_OPTIONS = 2;
-const props = defineProps<{ member: WeakFixMember; weakType: string; linesOf: (o: WeakFixOption) => Pokemon[][] }>();
+// expanded: 처음부터 모든 선택지를 펼쳐 두고 "더 보기"·맨 위로 버튼을 두지 않는다(보완 화면). 버튼은 그 화면이 한 번만 둔다.
+const props = defineProps<{ member: WeakFixMember; weakType: string; linesOf: (o: WeakFixOption) => Pokemon[][]; expanded?: boolean }>();
 defineEmits<{ info: [pokemon: Pokemon]; swap: [out: number, incoming: number] }>();
 
-const open = ref(false);
-watch(() => props.member, () => (open.value = false));
+const open = ref(!!props.expanded);
+watch(() => props.member, () => (open.value = !!props.expanded));
 </script>
 
 <template>
@@ -23,7 +24,7 @@ watch(() => props.member, () => (open.value = false));
       class="flex items-center gap-2 text-left"
       title="진화 계통 보기"
       :while-tap="{ scale: 0.97 }"
-      :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+      :transition="SPRING.tap"
       @click="$emit('info', member.remove)"
     >
       <PokeSprite :pokemon="member.remove" :size="36" />
@@ -33,7 +34,7 @@ watch(() => props.member, () => (open.value = false));
 
     <ul class="mt-2 space-y-3">
       <li v-for="o in member.options.slice(0, FIRST_OPTIONS)" :key="o.types.join('/')">
-        <FixOptionRow :option="o" :weak-type="weakType" :lines="linesOf(o)" @pick="(id) => $emit('swap', member.remove.id, id)" />
+        <FixOptionRow :option="o" :weak-type="weakType" :lines="linesOf(o)" :expanded="expanded" @pick="(id) => $emit('swap', member.remove.id, id)" />
       </li>
     </ul>
     <Fold :open="open">
@@ -44,18 +45,18 @@ watch(() => props.member, () => (open.value = false));
           :initial="{ opacity: 0, y: 14 }"
           :animate="{ opacity: 1, y: 0, transition: { ...POP, delay: 0.1 + stagger(i, 0.05, 6) } }"
         >
-          <FixOptionRow :option="o" :weak-type="weakType" :lines="linesOf(o)" @pick="(id) => $emit('swap', member.remove.id, id)" />
+          <FixOptionRow :option="o" :weak-type="weakType" :lines="linesOf(o)" :expanded="expanded" @pick="(id) => $emit('swap', member.remove.id, id)" />
         </m.li>
       </ul>
     </Fold>
-    <template v-if="member.options.length > FIRST_OPTIONS">
+    <template v-if="!expanded && member.options.length > FIRST_OPTIONS">
       <ScrollTopButton v-if="open" />
       <m.button
         v-else
         type="button"
         class="mt-2 w-full rounded-xl py-2 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
         :while-tap="{ scale: 0.97 }"
-        :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+        :transition="SPRING.tap"
         @click="open = true"
       >
         다른 타입 조합 {{ member.options.length - FIRST_OPTIONS }}개 더 보기

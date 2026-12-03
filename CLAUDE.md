@@ -14,3 +14,4 @@ poketry(타입 상성 분석, tyange-cms-api 워크스페이스 멤버)의 GUI. 
 - 회사망 TLS 검사 프록시 때문에 `bun add`가 `SELF_SIGNED_CERT_IN_CHAIN`으로 실패하면 키체인 루트를 PEM으로 뽑아
   `NODE_EXTRA_CA_CERTS`로 넘긴다(tyange-blog CLAUDE.md와 같은 방법).
 - 배포: `main` 푸시 → GitHub Actions → `/home/ubuntu/poketry-web`(nginx 정적, SPA 폴백 `index.html`). PR은 빌드만.
+- 애니메이션은 `docs/animation.md`가 정본이다(스프링 프리셋·겹치지 않기·기다림 처리). 값은 `src/motion.ts`에서만 고르고, 새 패턴은 그 문서에 같이 올린다.

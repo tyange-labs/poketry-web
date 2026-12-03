@@ -5,6 +5,7 @@ import type { Pokemon } from "../api";
 import type { AddOrigin } from "../flight";
 import { createHoldEvolve, type HoldEvolve, type HoldState } from "../holdEvolve";
 import PokeSprite from "./PokeSprite.vue";
+import { SPRING } from "../motion";
 
 // line[0]은 기본 단계, 뒤는 같은 후보 목록 안의 진화형이다.
 const props = defineProps<{ line: Pokemon[]; disabled?: boolean }>();
@@ -154,7 +155,7 @@ const label = computed(() =>
         :initial="{ opacity: 0, y: 8, scale: 0.92 }"
         :animate="{ opacity: 1, y: 0, scale: 1 }"
         :exit="{ opacity: 0, transition: { duration: 0.04 } }"
-        :transition="{ type: 'spring', stiffness: 420, damping: 32 }"
+        :transition="SPRING.list"
         aria-hidden="true"
       >
         <m.span v-for="(mon, k) in line.slice(0, MAX_STAGES)" :key="mon.id" class="absolute inset-0" :style="{ opacity: layer[k] }">
@@ -172,14 +173,14 @@ const label = computed(() =>
         :initial="{ opacity: 0, scale: 0.6 }"
         :animate="{ opacity: 1, scale: 1 }"
         :exit="{ opacity: 0, scale: 0.6 }"
-        :transition="{ type: 'spring', stiffness: 500, damping: 30 }"
+        :transition="SPRING.swap"
         aria-hidden="true"
       >
         <m.span
           class="flex size-10 items-center justify-center rounded-full border-[1.5px] transition-colors duration-150"
           :class="state.reverted ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900' : 'border-zinc-300 bg-white text-zinc-500 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-400'"
           :animate="{ scale: state.reverted ? 1.14 : 1 }"
-          :transition="{ type: 'spring', stiffness: 500, damping: 26 }"
+          :transition="SPRING.bounce"
         >
           <span ref="cancelMark" class="flex size-10 items-center justify-center">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>

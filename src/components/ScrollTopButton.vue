@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ArrowUp } from "@lucide/vue";
 import { m } from "motion-v";
+import { SPRING, smoothScrollTo } from "../motion";
 
 // 목록을 펼친 뒤에는 접지 않는다. 긴 목록 아래에서 맨 위로 돌아가는 작은 둥근 버튼만 화면 아래(하단 버튼 위)에 띄워 둔다.
 function toTop() {
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  smoothScrollTo(0);
 }
 </script>
 
@@ -16,7 +16,7 @@ function toTop() {
     aria-label="맨 위로"
     title="맨 위로"
     :while-tap="{ scale: 0.92 }"
-    :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+    :transition="SPRING.tap"
     @click="toTop"
   >
     <ArrowUp :size="20" :stroke-width="1.75" aria-hidden="true" />

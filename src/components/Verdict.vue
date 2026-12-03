@@ -5,6 +5,7 @@ import type { WeaknessRow } from "../api";
 import { type EntryStats, signed, sortedWeakSpots } from "../score";
 import { typeColor } from "../types";
 import AnimatedNumber from "./AnimatedNumber.vue";
+import { SPRING } from "../motion";
 
 const props = defineProps<{ weaknesses: WeaknessRow[]; stats: EntryStats; previous: EntryStats | null }>();
 
@@ -26,7 +27,7 @@ const weakDelta = computed(() => (props.previous ? props.stats.weakSpots.length 
           :initial="{ scale: 0.4, opacity: 0 }"
           :animate="{ scale: 1, opacity: 1 }"
           :exit="{ scale: 0.4, opacity: 0 }"
-          :transition="{ type: 'spring', stiffness: 620, damping: 18 }"
+          :transition="SPRING.bounce"
           >{{ signed(weakDelta) }}</m.span
         >
       </AnimatePresence>
@@ -40,7 +41,7 @@ const weakDelta = computed(() => (props.previous ? props.stats.weakSpots.length 
         :initial="{ opacity: 0, scale: 0.8, y: 8 }"
         :animate="{ opacity: 1, scale: 1, y: 0 }"
         :exit="{ opacity: 0, scale: 0.8 }"
-        :transition="{ type: 'spring', stiffness: 420, damping: 30 }"
+        :transition="SPRING.list"
         class="inline-flex items-center gap-2.5"
       >
         <i class="size-3.5 shrink-0 rounded-full ring-1 ring-black/10 dark:ring-white/20" :style="{ backgroundColor: typeColor(t) }" />{{ t }}

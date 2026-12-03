@@ -3,22 +3,25 @@ import { AnimatePresence, m } from "motion-v";
 import { reactive, watch } from "vue";
 import type { EvolutionNode, Pokemon, WeakFix, WeakFixOption } from "../api";
 import { evolutionLines } from "../evolution";
-import { POP, stagger } from "../motion";
+import { POP, SPRING, stagger } from "../motion";
 import FixMemberBlock from "./FixMemberBlock.vue";
 import Fold from "./Fold.vue";
 import ScrollTopButton from "./ScrollTopButton.vue";
 import ShieldIcon from "./ShieldIcon.vue";
 import TypeBadge from "./TypeBadge.vue";
 
-const props = defineProps<{ fixes: WeakFix[]; team: Pokemon[]; chains: EvolutionNode[]; teamIds: number[] }>();
+// expanded: 처음부터 모든 팀원·선택지를 펼쳐 둔다(보완 화면). 이때는 "더 보기"와 맨 위로 버튼을 두지 않는다.
+const props = defineProps<{ fixes: WeakFix[]; team: Pokemon[]; chains: EvolutionNode[]; teamIds: number[]; expanded?: boolean }>();
 defineEmits<{ swap: [out: number, incoming: number]; info: [pokemon: Pokemon] }>();
 
 const FIRST_MEMBERS = 2;
 const openFix = reactive(new Set<string>());
-watch(
-  () => props.fixes,
-  () => openFix.clear(),
-);
+const reset = () => {
+  openFix.clear();
+  if (props.expanded) for (const f of props.fixes) openFix.add(f.weak_type);
+};
+reset();
+watch(() => props.fixes, reset);
 
 
 // 진화로 이어지는 후보는 한 알약으로 묶고, 이미 팀에 있는 포켓몬은 뺀다. 선택지마다 한 번만 계산해 둔다.
@@ -47,7 +50,7 @@ function linesOf(o: WeakFixOption): Pokemon[][] {
         :initial="{ opacity: 0, y: 12 }"
         :animate="{ opacity: 1, y: 0 }"
         :exit="{ opacity: 0, scale: 0.96 }"
-        :transition="{ type: 'spring', stiffness: 400, damping: 34 }"
+        :transition="SPRING.list"
         data-fold-box
         class="scroll-mt-16 rounded-2xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900"
       >
@@ -62,7 +65,7 @@ function linesOf(o: WeakFixOption): Pokemon[][] {
 
                 <ul class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
           <li v-for="mem in fix.members.slice(0, FIRST_MEMBERS)" :key="mem.remove.id" class="py-3">
-            <FixMemberBlock :member="mem" :weak-type="fix.weak_type" :lines-of="linesOf" @info="(p) => $emit('info', p)" @swap="(o, i) => $emit('swap', o, i)" />
+            <FixMemberBlock :member="mem" :weak-type="fix.weak_type" :lines-of="linesOf" :expanded="expanded" @info="(p) => $emit('info', p)" @swap="(o, i) => $emit('swap', o, i)" />
           </li>
         </ul>
         <Fold :open="openFix.has(fix.weak_type)">
@@ -74,18 +77,18 @@ function linesOf(o: WeakFixOption): Pokemon[][] {
               :initial="{ opacity: 0, y: 14 }"
               :animate="{ opacity: 1, y: 0, transition: { ...POP, delay: 0.1 + stagger(i, 0.06, 4) } }"
             >
-              <FixMemberBlock :member="mem" :weak-type="fix.weak_type" :lines-of="linesOf" @info="(p) => $emit('info', p)" @swap="(o, i2) => $emit('swap', o, i2)" />
+              <FixMemberBlock :member="mem" :weak-type="fix.weak_type" :lines-of="linesOf" :expanded="expanded" @info="(p) => $emit('info', p)" @swap="(o, i2) => $emit('swap', o, i2)" />
             </m.li>
           </ul>
         </Fold>
-        <template v-if="fix.members.length > FIRST_MEMBERS">
+        <template v-if="!expanded && fix.members.length > FIRST_MEMBERS">
           <ScrollTopButton v-if="openFix.has(fix.weak_type)" />
           <m.button
             v-else
             type="button"
             class="w-full rounded-xl py-2 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
             :while-tap="{ scale: 0.97 }"
-            :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+            :transition="SPRING.tap"
             @click="openFix.add(fix.weak_type)"
           >
             다른 팀원 {{ fix.members.length - FIRST_MEMBERS }}명으로 바꾸는 방법 보기

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { AnimatePresence, m } from "motion-v";
 import { ref, watch } from "vue";
+import { SPRING } from "../motion";
 
 const props = defineProps<{ same: boolean }>();
 const emit = defineEmits<{ restore: []; overwrite: [] }>();
@@ -28,7 +29,7 @@ function overwrite() {
       class="min-h-11 flex-1 rounded-xl bg-zinc-100 px-2 text-[14px] font-medium whitespace-nowrap transition-colors disabled:text-zinc-400 dark:bg-zinc-800"
       :disabled="same"
       :while-tap="same ? undefined : { scale: 0.95 }"
-      :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+      :transition="SPRING.tap"
       @click="emit('restore')"
     >
       기준으로 되돌리기
@@ -40,7 +41,7 @@ function overwrite() {
       :disabled="same"
       :while-tap="same ? undefined : { scale: 0.95 }"
       :animate="confirming ? { x: [0, -4, 4, -3, 3, 0] } : { x: 0 }"
-      :transition="confirming ? { duration: 0.35 } : { type: 'spring', stiffness: 600, damping: 30 }"
+      :transition="confirming ? { duration: 0.35 } : SPRING.tap"
       @click="overwrite"
     >
       <AnimatePresence mode="popLayout" :initial="false">
@@ -50,7 +51,7 @@ function overwrite() {
           :initial="{ y: 16, opacity: 0 }"
           :animate="{ y: 0, opacity: 1 }"
           :exit="{ y: -16, opacity: 0 }"
-          :transition="{ type: 'spring', stiffness: 520, damping: 32 }"
+          :transition="SPRING.swap"
           >{{ confirming ? "정말 덮어쓸까요?" : "현재로 덮어쓰기" }}</m.span
         >
       </AnimatePresence>

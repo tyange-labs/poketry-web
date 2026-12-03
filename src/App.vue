@@ -7,6 +7,7 @@ import { teamQuery } from "./team";
 import { useTeam } from "./useTeam";
 import EvolutionDialog from "./components/EvolutionDialog.vue";
 import FlightLayer from "./components/FlightLayer.vue";
+import { SPRING } from "./motion";
 
 const { teamIds, team, ready, loadError, canUndo, canRedo, undo, redo, clear, init, add, shown, shownChain, formsBySpecies, full } = useTeam();
 const route = useRoute();
@@ -46,7 +47,7 @@ watch(
             :animate="{ opacity: 1, x: 0 }"
             :exit="{ opacity: 0, x: 12 }"
             :while-tap="{ scale: 0.92 }"
-            :transition="{ type: 'spring', stiffness: 480, damping: 32 }"
+            :transition="SPRING.swap"
             @click="undo"
           >
             <Undo2 :size="22" :stroke-width="1.75" aria-hidden="true" />
@@ -62,7 +63,7 @@ watch(
             :animate="{ opacity: 1, x: 0 }"
             :exit="{ opacity: 0, x: 12 }"
             :while-tap="{ scale: 0.92 }"
-            :transition="{ type: 'spring', stiffness: 480, damping: 32 }"
+            :transition="SPRING.swap"
             @click="redo"
           >
             <Redo2 :size="22" :stroke-width="1.75" aria-hidden="true" />
@@ -76,7 +77,7 @@ watch(
             :animate="{ opacity: 1, x: 0 }"
             :exit="{ opacity: 0, x: 12 }"
             :while-tap="{ scale: 0.92 }"
-            :transition="{ type: 'spring', stiffness: 480, damping: 32 }"
+            :transition="SPRING.swap"
             @click="clear"
           >
             비우기

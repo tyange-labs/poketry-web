@@ -1,5 +1,6 @@
 import { ref } from "vue";
 import type { Pokemon } from "./api";
+import { prefersReducedMotion } from "./motion";
 
 // 알약에서 고른 포켓몬의 이미지가 엔트리 칸으로 날아가는 연출의 입력과 상태.
 export interface AddOrigin {
@@ -21,7 +22,7 @@ export interface Flight {
 export const flights = ref<Flight[]>([]);
 let seq = 0;
 
-const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = prefersReducedMotion;
 
 /** 이미지가 도착하면 끝나는 약속. 움직임 줄이기 설정이면 바로 끝난다. */
 export function playFlight(origin: AddOrigin, target: Flight["target"]): Promise<void> {

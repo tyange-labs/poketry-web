@@ -11,9 +11,10 @@ import MoveBrowser from "../components/MoveBrowser.vue";
 import PokemonPicker from "../components/PokemonPicker.vue";
 import SlotPlanView from "../components/SlotPlanView.vue";
 import TeamGrid from "../components/TeamGrid.vue";
+import { SPRING } from "../motion";
 
 const {
-  pokedex, chains, ready, teamIds, team, analyzing, analyzeError, shownAnalysis, shownTeamIds, stats, shown, changedId, defenseSort, shownSort,
+  pokedex, chains, ready, teamIds, team, analyzing, analyzeError, shownAnalysis, shownTeamIds, stats, shown, changedId, defenseSort, shownSort, sortLoading,
   gate, pending, taken, landed, baselineIds, baselineAnalysis, baselineTeam, atBaseline,
   change, add, remove, swap, setBaseline,
 } = useTeam();
@@ -123,12 +124,13 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
         분석하지 못했어요: {{ analyzeError }}
       </p>
       <p v-if="!teamIds.length" class="px-1 text-[15px] leading-relaxed text-zinc-500">
-        포켓몬을 추가하면 위험한 타입과 추천이 나와요.
+        포켓몬을 추가하면 약점 타입과 보완 추천이 나와요.
       </p>
       <div v-else-if="shownAnalysis && stats" class="space-y-7 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
         <DefenseTable
         v-model:sort="defenseSort"
         :shown-sort="shownSort"
+        :loading="sortLoading"
         :weaknesses="shownAnalysis.weaknesses"
         :weak-spots="shownAnalysis.weak_spots"
         :team="shownAnalysis.team"
@@ -141,7 +143,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
           class="relative flex min-h-12 w-full items-center justify-center overflow-hidden rounded-xl bg-white px-4 text-[15px] font-medium whitespace-nowrap text-(--accent) ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800"
           :aria-label="copied ? '프롬프트를 복사했어요' : '엔트리를 LLM 질문용 프롬프트로 복사'"
           :while-tap="{ scale: 0.97 }"
-          :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+          :transition="SPRING.tap"
           @click="copyPrompt"
         >
           <!-- 눌러서 복사되면 글이 위로 밀려 올라가며 바뀐다 -->
@@ -151,7 +153,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
               :initial="{ y: 18, opacity: 0 }"
               :animate="{ y: 0, opacity: 1 }"
               :exit="{ y: -18, opacity: 0 }"
-              :transition="{ type: 'spring', stiffness: 500, damping: 32 }"
+              :transition="SPRING.swap"
               >{{ copied ? "복사했어요 ✓" : "LLM에게 물어볼 프롬프트 복사" }}</m.span
             >
           </AnimatePresence>
@@ -176,7 +178,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
       class="fixed inset-x-0 top-24 bottom-0 z-30 mx-auto flex max-w-lg flex-col rounded-t-2xl bg-zinc-50 shadow-2xl dark:bg-zinc-950"
       :initial="false"
       :animate="{ y: sheetOpen ? 0 : '100%' }"
-      :transition="{ type: 'spring', stiffness: 380, damping: 42 }"
+      :transition="SPRING.sheet"
       drag="y"
       :drag-controls="sheetDrag"
       :drag-listener="false"
@@ -207,7 +209,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
       type="button"
       class="mx-auto block h-12.5 w-full max-w-[30rem] overflow-hidden rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white dark:text-zinc-950"
       :while-tap="{ scale: 0.97, opacity: 0.85 }"
-      :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+      :transition="SPRING.tap"
       @click="openPicker"
     >
       포켓몬 추가

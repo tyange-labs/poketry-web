@@ -2,7 +2,7 @@
 import { m } from "motion-v";
 import { ref, watch } from "vue";
 import type { Pokemon, WeakFixOption } from "../api";
-import { POP, stagger } from "../motion";
+import { POP, SPRING, stagger } from "../motion";
 import { multiplierLabel } from "../score";
 import Fold from "./Fold.vue";
 import PickPill from "./PickPill.vue";
@@ -11,11 +11,11 @@ import ShieldIcon from "./ShieldIcon.vue";
 import TypeBadge from "./TypeBadge.vue";
 
 const FIRST_POKEMON = 6;
-const props = defineProps<{ option: WeakFixOption; weakType: string; lines: Pokemon[][] }>();
+const props = defineProps<{ option: WeakFixOption; weakType: string; lines: Pokemon[][]; expanded?: boolean }>();
 defineEmits<{ pick: [id: number] }>();
 
-const open = ref(false);
-watch(() => props.option, () => (open.value = false));
+const open = ref(!!props.expanded);
+watch(() => props.option, () => (open.value = !!props.expanded));
 </script>
 
 <template>
@@ -64,14 +64,14 @@ watch(() => props.option, () => (open.value = false));
         </m.li>
       </ul>
     </Fold>
-    <template v-if="lines.length > FIRST_POKEMON">
+    <template v-if="!expanded && lines.length > FIRST_POKEMON">
       <ScrollTopButton v-if="open" />
       <m.button
         v-else
         type="button"
         class="mt-1 min-h-11 rounded-full px-3 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
         :while-tap="{ scale: 0.94 }"
-        :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+        :transition="SPRING.tap"
         @click="open = true"
       >
         외 {{ lines.length - FIRST_POKEMON }}개
