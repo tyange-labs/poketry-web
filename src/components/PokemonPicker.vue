@@ -7,6 +7,7 @@ import { MAX_TEAM } from "../team";
 import { TYPES, typeColor } from "../types";
 import AnimatedNumber from "./AnimatedNumber.vue";
 import TypeBadge from "./TypeBadge.vue";
+import { SPRING } from "../motion";
 
 const props = defineProps<{ all: Pokemon[]; teamIds: number[]; replacing?: Pokemon | null }>();
 const emit = defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon] }>();
@@ -59,7 +60,7 @@ const full = computed(() => !props.replacing && props.teamIds.length >= MAX_TEAM
         :class="type === null ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-200/60 dark:bg-zinc-800'"
         :aria-pressed="type === null"
         :while-tap="{ scale: 0.92 }"
-        :transition="{ type: 'spring', stiffness: 600, damping: 28 }"
+        :transition="SPRING.tap"
         @click="type = null"
       >
         전체
@@ -72,7 +73,7 @@ const full = computed(() => !props.replacing && props.teamIds.length >= MAX_TEAM
         :class="type === t ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-200/60 dark:bg-zinc-800'"
         :aria-pressed="type === t"
         :while-tap="{ scale: 0.92 }"
-        :transition="{ type: 'spring', stiffness: 600, damping: 28 }"
+        :transition="SPRING.tap"
         @click="type = type === t ? null : t"
       >
         <i class="size-2 rounded-full ring-1 ring-black/10 dark:ring-white/20" :style="{ backgroundColor: typeColor(t) }" />{{ t }}
@@ -97,7 +98,7 @@ const full = computed(() => !props.replacing && props.teamIds.length >= MAX_TEAM
           :disabled="full || teamIds.includes(p.id)"
           :aria-label="replacing ? `${p.name}(으)로 교체` : `${p.name} 팀에 넣기`"
           :while-tap="full || teamIds.includes(p.id) ? undefined : { scale: 0.85 }"
-          :transition="{ type: 'spring', stiffness: 600, damping: 24 }"
+          :transition="SPRING.bounce"
           @mousedown="keepFocus"
           @click="pick(p.id)"
         >
@@ -108,7 +109,7 @@ const full = computed(() => !props.replacing && props.teamIds.length >= MAX_TEAM
               :initial="{ scale: 0.4, opacity: 0 }"
               :animate="{ scale: 1, opacity: 1 }"
               :exit="{ scale: 0.4, opacity: 0 }"
-              :transition="{ type: 'spring', stiffness: 600, damping: 20 }"
+              :transition="SPRING.bounce"
               >{{ teamIds.includes(p.id) ? "✓" : replacing ? "교체" : "추가" }}</m.span
             >
           </AnimatePresence>

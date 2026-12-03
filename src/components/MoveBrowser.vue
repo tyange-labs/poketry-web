@@ -3,6 +3,7 @@ import { AnimatePresence, m } from "motion-v";
 import { computed, reactive, ref } from "vue";
 import { fetchMoves, type LearnMove, type MoveTypeGroup, type Pokemon, type PokemonMoves } from "../api";
 import TypeBadge from "./TypeBadge.vue";
+import { SPRING } from "../motion";
 
 defineProps<{ team: Pokemon[] }>();
 
@@ -52,13 +53,13 @@ const totalDamaging = (id: number) => groupsOf(id).reduce((n, g) => n + g.damagi
           class="flex min-h-12 w-full items-center gap-2 px-4 py-2 text-left"
           :aria-expanded="open === p.id"
           :while-tap="{ scale: 0.99 }"
-          :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+          :transition="SPRING.tap"
           @click="toggle(p)"
         >
           <span class="font-semibold">{{ p.name }}</span>
           <span class="flex flex-1 flex-wrap gap-x-2"><TypeBadge v-for="t in p.types" :key="t" :type="t" small /></span>
           <span v-if="state(p.id)?.status === 'ready'" class="text-[12px] tabular-nums text-zinc-500">피해 기술 {{ totalDamaging(p.id) }}개</span>
-          <m.span class="text-lg leading-none text-zinc-400" aria-hidden="true" :animate="{ rotate: open === p.id ? 90 : 0 }" :transition="{ type: 'spring', stiffness: 500, damping: 30 }">›</m.span>
+          <m.span class="text-lg leading-none text-zinc-400" aria-hidden="true" :animate="{ rotate: open === p.id ? 90 : 0 }" :transition="SPRING.swap">›</m.span>
         </m.button>
 
         <AnimatePresence :initial="false">
@@ -69,7 +70,7 @@ const totalDamaging = (id: number) => groupsOf(id).reduce((n, g) => n + g.damagi
             :initial="{ height: 0, opacity: 0 }"
             :animate="{ height: 'auto', opacity: 1 }"
             :exit="{ height: 0, opacity: 0 }"
-            :transition="{ type: 'spring', stiffness: 380, damping: 38 }"
+            :transition="SPRING.sheet"
           >
             <div class="px-4 pb-3">
               <p v-if="state(p.id)?.status === 'loading'" class="py-3 text-sm text-zinc-500">기술을 불러오는 중…</p>
@@ -83,7 +84,7 @@ const totalDamaging = (id: number) => groupsOf(id).reduce((n, g) => n + g.damagi
                       :class="selected(p.id)?.type === g.type ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-100 dark:bg-zinc-800'"
                       :aria-pressed="selected(p.id)?.type === g.type"
                       :while-tap="{ scale: 0.92 }"
-                      :transition="{ type: 'spring', stiffness: 600, damping: 28 }"
+                      :transition="SPRING.tap"
                       @click="chosenType.set(p.id, g.type)"
                     >
                       {{ g.type }}<span class="tabular-nums opacity-70">{{ g.damaging }}</span><span v-if="g.own" class="text-[10px] opacity-70">자속</span>
@@ -106,7 +107,7 @@ const totalDamaging = (id: number) => groupsOf(id).reduce((n, g) => n + g.damagi
                       :initial="{ opacity: 0, x: -8 }"
                       :animate="{ opacity: 1, x: 0 }"
                       :exit="{ opacity: 0 }"
-                      :transition="{ type: 'spring', stiffness: 420, damping: 34 }"
+                      :transition="SPRING.list"
                       class="flex min-h-10 items-center gap-2 py-1.5"
                     >
                       <span class="min-w-0 flex-1 truncate text-[15px] font-medium">{{ mv.name }}</span>

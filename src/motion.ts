@@ -1,4 +1,4 @@
-// 목록 펼침/접힘에 쓰는 공통 모션 값.
+// 모든 움직임의 공통 값(정본 설명은 docs/animation.md).
 // 원칙: 긴 목록은 "컨테이너 하나"의 높이만 움직이고, 안의 항목은 투명도·이동만 조금씩 늦게 시작한다.
 // (항목마다 높이를 따로 움직이면 아래가 줄마다 흔들려 어색하다.)
 
@@ -23,8 +23,30 @@ export const FOLD_TRANSITION = {
   opacity: { duration: 0.28, ease: "easeOut" },
 } as const;
 
+/**
+ * 스프링 프리셋. 화면의 모든 스프링은 여기서 고른다(숫자를 직접 쓰지 않는다).
+ * - tap: 눌렀을 때 줄었다 돌아오는 반응. 빠르고 거의 튀지 않는다.
+ * - swap: 글자·숫자가 위아래로 밀려 바뀔 때, 가로로 미끄러져 들어오고 나갈 때.
+ * - list: 목록 항목이 나타나고 자리를 옮길 때(layout).
+ * - sheet: 시트·펼침 상자처럼 덩어리가 크게 움직일 때. 느리고 단단하다.
+ * - bounce: 체크·+ 같은 작은 요소가 통통 튀며 나타날 때.
+ */
+export const SPRING = {
+  tap: { type: "spring", stiffness: 600, damping: 30 },
+  swap: { type: "spring", stiffness: 500, damping: 32 },
+  list: { type: "spring", stiffness: 420, damping: 34 },
+  sheet: { type: "spring", stiffness: 380, damping: 38 },
+  bounce: { type: "spring", stiffness: 600, damping: 22 },
+} as const;
+
 /** 항목이 나타날 때의 가벼운 스프링. */
 export const POP = { type: "spring", stiffness: 380, damping: 32 } as const;
+
+/** 움직임 줄이기 설정(OS)을 켠 사용자인가. 스크롤·비행처럼 모션 라이브러리 밖의 움직임에서 확인한다. */
+export const prefersReducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** 부드럽게 스크롤한다. 움직임 줄이기면 바로 이동한다. */
+export const smoothScrollTo = (top: number) => window.scrollTo({ top: Math.max(0, top), behavior: prefersReducedMotion() ? "auto" : "smooth" });
 
 /** 줄마다 조금씩 늦게 시작한다. 첫 줄은 바로, 상한이 있어 목록이 길어도 총 시간이 늘지 않는다. */
 export const stagger = (i: number, step = 0.05, cap = 6) => Math.min(Math.max(i, 0), cap) * step;

@@ -6,6 +6,7 @@ import type { EvolutionNode, Pokemon, SlotPlan } from "../api";
 import { evolutionLines } from "../evolution";
 import PickPill from "./PickPill.vue";
 import TypeBadge from "./TypeBadge.vue";
+import { SPRING } from "../motion";
 
 const props = defineProps<{ plan: SlotPlan; chains: EvolutionNode[]; teamIds: number[]; taken: Set<number> }>();
 defineEmits<{ pick: [id: number, origin?: AddOrigin] }>();
@@ -61,7 +62,7 @@ const slots = computed(() =>
               :initial="{ opacity: 0, scale: 0.9 }"
               :animate="line.some((p) => taken.has(p.id)) ? { opacity: 0, scale: 0.85 } : { opacity: 1, scale: 1 }"
               :exit="{ opacity: 0, scale: 0.9 }"
-              :transition="{ type: 'spring', stiffness: 420, damping: 36, layout: { type: 'spring', stiffness: 380, damping: 36, delay: idx * 0.04 } }"
+              :transition="{ ...SPRING.list, layout: { ...SPRING.sheet, delay: idx * 0.04 } }"
             >
               <PickPill :line="line" :disabled="line.some((p) => teamIds.includes(p.id))" @pick="(id, origin) => $emit('pick', id, origin)" />
             </m.li>
@@ -72,7 +73,7 @@ const slots = computed(() =>
             type="button"
             class="mt-2 min-h-11 w-full rounded-xl text-sm text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
             :while-tap="{ scale: 0.97 }"
-            :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+            :transition="SPRING.tap"
             @click="toggle(i)"
           >
             {{ open.has(i) ? "접기" : `${lines.length - FIRST_LINES}개 더 보기` }}

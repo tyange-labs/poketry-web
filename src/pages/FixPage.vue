@@ -6,6 +6,7 @@ import { MAX_TEAM } from "../team";
 import { useTeam } from "../useTeam";
 import PokeSprite from "../components/PokeSprite.vue";
 import TypeBadge from "../components/TypeBadge.vue";
+import ScrollTopButton from "../components/ScrollTopButton.vue";
 import WeakFixList from "../components/WeakFixList.vue";
 
 const props = defineProps<{ type: string }>();
@@ -41,7 +42,7 @@ const home = computed(() => ({ name: "home", query: route.query }));
         </li>
       </ul>
 
-      <WeakFixList v-if="fixes.length" :fixes="fixes" :team="members" :chains="chains" :team-ids="shownTeamIds" @swap="swap" @info="shown = $event" />
+      <WeakFixList v-if="fixes.length" expanded :fixes="fixes" :team="members" :chains="chains" :team-ids="shownTeamIds" @swap="swap" @info="shown = $event" />
 
       <div v-else class="rounded-2xl bg-white p-4 text-[15px] leading-relaxed ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">
         <TypeBadge :type="type" size="lg" />
@@ -49,6 +50,8 @@ const home = computed(() => ({ name: "home", query: route.query }));
           {{ members.length === MAX_TEAM ? "이 타입은 이제 보완하지 않아도 돼요." : "엔트리를 6마리로 채우면 이 타입의 보완 추천을 볼 수 있어요." }}
         </p>
       </div>
+
+      <ScrollTopButton v-if="fixes.length" />
     </div>
   </main>
 </template>

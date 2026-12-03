@@ -8,6 +8,7 @@ import type { Status } from "../score";
 import MemberStack from "./MemberStack.vue";
 import PokeSprite from "./PokeSprite.vue";
 import TypeBadge from "./TypeBadge.vue";
+import { SPRING } from "../motion";
 
 // 한 타입의 방어 한 줄: 약점·반감·무효 개수와, 그 팀원들의 작은 동그라미 이미지(누르면 펼쳐진다).
 // to: 이 타입의 약점 보완 추천 화면. 없으면 링크를 달지 않는다.
@@ -60,7 +61,7 @@ const openGroup = computed(() => groups.value.find((g) => props.openKey === key(
         :initial="{ opacity: 0, y: -6, scale: 0.96 }"
         :animate="{ opacity: 1, y: 0, scale: 1 }"
         :exit="{ opacity: 0, y: -4, scale: 0.97 }"
-        :transition="{ type: 'spring', stiffness: 520, damping: 34 }"
+        :transition="SPRING.swap"
         class="absolute inset-x-0 top-full z-20 mt-0.5 flex flex-wrap items-start justify-end gap-x-3 gap-y-2 rounded-xl bg-white p-2.5 shadow-lg ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700"
       >
         <span class="mr-auto self-center text-xs font-medium text-zinc-500">{{ w.attack_type }} {{ openGroup.label }} {{ openGroup.members.length }}명</span>

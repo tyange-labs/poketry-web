@@ -3,13 +3,14 @@ import { AnimatePresence, m } from "motion-v";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import type { DefenseSort, Pokemon, WeaknessRow } from "../api";
-import { stagger } from "../motion";
+import { SPRING, stagger } from "../motion";
 import { statusOf } from "../score";
 import DefenseRow from "./DefenseRow.vue";
+import SkeletonRows from "./SkeletonRows.vue";
 
 // 줄의 순서는 서버가 정해서 준다(요청의 `sort`). 여기서는 그대로 그린다.
 // shownSort: 지금 `weaknesses`가 어떤 순서로 온 것인지(sort는 요청한 순서라 먼저 바뀐다).
-const props = defineProps<{ weaknesses: WeaknessRow[]; weakSpots: string[]; team: Pokemon[]; fixTypes: string[]; shownSort: DefenseSort }>();
+const props = defineProps<{ weaknesses: WeaknessRow[]; weakSpots: string[]; team: Pokemon[]; fixTypes: string[]; shownSort: DefenseSort; loading?: boolean }>();
 const sort = defineModel<DefenseSort>("sort", { required: true });
 const SORTS: { value: DefenseSort; label: string }[] = [
   { value: "weak", label: "약한 순" },
@@ -70,16 +71,20 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", outside));
         <span>공격 타입</span><span class="text-right">약점</span><span class="text-right">반감</span><span class="text-right">무효</span>
       </div>
       <AnimatePresence mode="wait" :initial="false">
-        <m.div :key="shownSort" :exit="{ opacity: 0 }" :transition="{ duration: 0.12 }">
+        <!-- 새 순서를 서버에서 받는 동안(미리 받아 둔 게 없을 때)은 뼈대를 보여 준다. 줄은 곧바로 사라지기 시작해서 눌렀다는 반응이 바로 보인다. -->
+        <m.div v-if="loading" key="loading" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :exit="{ opacity: 0 }" :transition="{ duration: 0.12 }">
+          <SkeletonRows :count="shown.length || 7" />
+        </m.div>
+        <m.div v-else :key="shownSort" :exit="{ opacity: 0 }" :transition="{ duration: 0.12 }">
           <AnimatePresence as="ul" mode="popLayout" :initial="swapped">
             <m.li
               v-for="(r, i) in shown"
               :key="r.w.attack_type"
               layout
               :initial="{ opacity: 0, y: 8 }"
-              :animate="{ opacity: 1, x: 0, y: 0, transition: { type: 'spring', stiffness: 420, damping: 34, delay: swapped ? stagger(i, ROW_STEP, ROW_STAGGER_CAP) : 0 } }"
+              :animate="{ opacity: 1, x: 0, y: 0, transition: { ...SPRING.list, delay: swapped ? stagger(i, ROW_STEP, ROW_STAGGER_CAP) : 0 } }"
               :exit="{ opacity: 0, x: 8 }"
-              :transition="{ type: 'spring', stiffness: 420, damping: 34 }"
+              :transition="SPRING.list"
               class="border-t border-zinc-100 dark:border-zinc-800"
             >
               <DefenseRow :w="r.w" :status="r.status" :team="team" :open-key="openKey" :plain="r.w.weak_count === 0" :to="fixTo(r.w.attack_type)" @open="openKey = $event" />
@@ -96,7 +101,7 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", outside));
           :initial="{ height: 0, opacity: 0 }"
           :animate="{ height: 'auto', opacity: 1 }"
           :exit="{ height: 0, opacity: 0 }"
-          :transition="{ type: 'spring', stiffness: 380, damping: 38 }"
+          :transition="SPRING.sheet"
         >
           <li v-for="r in rest" :key="r.w.attack_type" class="border-t border-zinc-100 dark:border-zinc-800">
             <DefenseRow plain :w="r.w" :status="r.status" :team="team" :open-key="openKey" @open="openKey = $event" />
@@ -105,11 +110,11 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", outside));
       </AnimatePresence>
 
       <m.button
-        v-if="rest.length"
+        v-if="rest.length && !loading"
         type="button"
         class="min-h-11 w-full border-t border-zinc-100 text-center text-xs text-zinc-500 dark:border-zinc-800"
         :while-tap="{ scale: 0.97 }"
-        :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+        :transition="SPRING.tap"
         @click="showRest = !showRest"
       >
         {{ showRest ? "약점이 없는 타입 접기" : `약점이 없는 타입 ${rest.length}개 보기` }}

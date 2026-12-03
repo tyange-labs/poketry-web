@@ -1,11 +1,13 @@
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import { analyze, fetchEvolutions, fetchPokedex, type Analysis, type DefenseSort, type EvolutionNode, type Pokemon } from "./api";
 import { createAddChoreography } from "./addSequence";
+import { createAnalysisCache } from "./analysisCache";
 import { loadBaseline, loadTeam, sameTeam, saveBaseline, saveTeam } from "./baseline";
 import { chainOf } from "./evolution";
 import { type AddOrigin, playFlight } from "./flight";
 import type { EntryStats } from "./score";
 import { addMember, MAX_TEAM, parseTeam, replaceMember } from "./team";
+import { smoothScrollTo } from "./motion";
 import { createTeamHistory } from "./teamHistory";
 
 // 화면이 여러 개(메인, 약점 보완)라서 엔트리와 분석 결과는 화면 밖, 이 모듈 하나에 둔다.
@@ -68,32 +70,39 @@ watch(baselineIds, async (ids) => {
   }
 });
 
-let controller: AbortController | null = null;
+// 정렬 토글이 서버를 기다리지 않도록, 결과가 오면 반대 정렬도 미리 받아 둔다.
+const cache = createAnalysisCache<Analysis, DefenseSort>((ids, sort) => analyze(ids, undefined, sort));
+const otherSort = (s: DefenseSort): DefenseSort => (s === "weak" ? "strong" : "weak");
+// 요청한 순서의 결과가 아직 안 왔다(캐시에 없어 서버를 기다리는 중).
+const sortLoading = computed(() => defenseSort.value !== analysisSort.value);
+
+let latest = 0;
 watch([teamIds, defenseSort], async ([ids, sort], [oldIds]) => {
+  const token = ++latest;
   const teamChanged = ids !== oldIds;
   if (teamChanged) {
     if (ready.value) saveTeam(ids);
     if (!baselineIds.value && ids.length === MAX_TEAM) setBaseline(ids);
   }
-  controller?.abort();
   analyzeError.value = null;
   if (!ids.length) {
     analysis.value = null;
     analyzing.value = false;
     return;
   }
-  const mine = (controller = new AbortController());
   // 순서만 바꿀 때는 화면을 흐리지 않는다.
   if (teamChanged) analyzing.value = true;
   try {
-    const result = await analyze(ids, mine.signal, sort);
+    const result = await cache.get(ids, sort);
+    if (token !== latest) return;
     analysisSort.value = sort;
     analysis.value = result;
+    cache.prefetch(ids, otherSort(sort));
   } catch (e) {
-    if (mine.signal.aborted) return;
+    if (token !== latest) return;
     analyzeError.value = e instanceof Error ? e.message : String(e);
   } finally {
-    if (controller === mine) analyzing.value = false;
+    if (token === latest) analyzing.value = false;
   }
 });
 watch([analysis, gate, analyzing], () => {
@@ -149,8 +158,7 @@ function focusEntry() {
   if (!el) return;
   const r = el.getBoundingClientRect();
   if (r.top >= 56 && r.bottom <= window.innerHeight * 0.7) return;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 72), behavior: reduced ? "auto" : "smooth" });
+  smoothScrollTo(window.scrollY + r.top - 72);
 }
 
 function add(id: number, origin?: AddOrigin) {
@@ -189,7 +197,7 @@ export function useTeam() {
     // 상태
     pokedex, chains, loadError, ready, byId, formsBySpecies,
     teamIds, team, full, analysis, shownAnalysis, shownTeamIds, analyzing, analyzeError, stats,
-    shown, shownChain, previous, changedId, defenseSort, shownSort,
+    shown, shownChain, previous, changedId, defenseSort, shownSort, sortLoading,
     gate, pending, taken, landed,
     baselineIds, baselineAnalysis, baselineTeam, atBaseline,
     canUndo: history.canUndo, canRedo: history.canRedo,

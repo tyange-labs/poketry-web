@@ -5,6 +5,7 @@ import type { Pokemon } from "../api";
 import { MAX_TEAM } from "../team";
 import PokeSprite from "./PokeSprite.vue";
 import TypeBadge from "./TypeBadge.vue";
+import { SPRING } from "../motion";
 
 // pending: 이미지가 날아오는 중이라 아직 빈자리로 보이는 칸. landed: 날아와서 채워지는 칸(튀어 오르며 나타난다).
 const props = defineProps<{ team: Pokemon[]; changedId: number | null; pending: Set<number>; landed: Set<number> }>();
@@ -26,7 +27,7 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
             :initial="{ y: 10, opacity: 0 }"
             :animate="{ y: 0, opacity: 1 }"
             :exit="{ y: -10, opacity: 0 }"
-            :transition="{ type: 'spring', stiffness: 520, damping: 32 }"
+            :transition="SPRING.swap"
             >{{ team.length - pending.size }}</m.span
           >
         </AnimatePresence>
@@ -40,7 +41,7 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
         layout
         :data-team-slot="i"
         :exit="{ opacity: 0, scale: 0.9 }"
-        :transition="{ type: 'spring', stiffness: 420, damping: 36 }"
+        :transition="SPRING.list"
         class="relative min-w-0"
       >
         <!-- 이미지가 도착하기를 기다리는 칸: 빈자리와 같은 모양 -->
@@ -49,7 +50,7 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
           v-else
           :initial="landed.has(p.id) ? { scale: 0.86, opacity: 0 } : false"
           :animate="{ scale: 1, opacity: 1 }"
-          :transition="{ type: 'spring', stiffness: 520, damping: 22 }"
+          :transition="SPRING.bounce"
           class="relative rounded-xl bg-white ring-1 transition-colors dark:bg-zinc-900"
           :class="p.id === changedId ? 'ring-2 ring-(--accent)' : 'ring-zinc-200 dark:ring-zinc-800'"
         >
@@ -68,7 +69,7 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
             class="flex min-h-14 w-full flex-col items-start justify-center gap-1 rounded-xl px-2.5 pt-2 pb-2.5 text-left"
             :title="`${p.name} 바꾸기`"
             :while-tap="{ scale: 0.96 }"
-            :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+            :transition="SPRING.tap"
             @click="$emit('select', p)"
           >
             <PokeSprite :pokemon="p" :size="44" class="-mt-1 -ml-1" />
@@ -80,7 +81,7 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
             class="absolute top-0 right-0 flex size-11 items-start justify-end p-1.5 text-lg leading-none text-zinc-400 hover:text-red-500"
             :aria-label="`${p.name} 빼기`"
             :while-tap="{ scale: 0.8, rotate: 90 }"
-            :transition="{ type: 'spring', stiffness: 600, damping: 24 }"
+            :transition="SPRING.bounce"
             @click="$emit('remove', p.id)"
           >
             ×
@@ -93,10 +94,10 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
           class="flex min-h-14 w-full flex-1 items-center justify-center rounded-xl border-[1.5px] border-dashed border-zinc-400 text-2xl text-(--accent) dark:border-zinc-600"
           aria-label="포켓몬 추가"
           :while-tap="{ scale: 0.94, borderColor: 'var(--accent)' }"
-          :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+          :transition="SPRING.tap"
           @click="$emit('add')"
         >
-          <m.span class="inline-block" :while-tap="{ rotate: 90, scale: 1.25 }" :transition="{ type: 'spring', stiffness: 500, damping: 18 }">+</m.span>
+          <m.span class="inline-block" :while-tap="{ rotate: 90, scale: 1.25 }" :transition="SPRING.bounce">+</m.span>
         </m.button>
       </m.li>
     </AnimatePresence>
