@@ -1,4 +1,4 @@
-import type { Analysis, Pokemon, PokemonMoves } from "./api";
+import type { Analysis, Pokemon } from "./api";
 import { diffTeams } from "./baseline";
 
 const label = (p: Pokemon) => `${p.name}(${p.types.join("/")})`;
@@ -9,7 +9,7 @@ export interface BaselineInfo {
 }
 
 /** 지금 엔트리와 분석 결과를 LLM 에이전트에게 그대로 붙여 넣을 수 있는 질문 글로 만든다. */
-export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null, moves?: Map<number, PokemonMoves>): string {
+export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null): string {
   const lines: string[] = [];
   lines.push("포켓몬 레전드 Z-A 엔트리를 평가하고 개선 방법을 조언해 주세요. 아래는 poketry(포켓몬 엔트리 분석 도구)가 계산한 결과입니다.");
 
@@ -33,11 +33,11 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null, 
     lines.push("- 약점인 타입 없음");
   }
 
-  if (moves?.size) {
-    lines.push("", "## 배울 수 있는 기술 (팀원별, 기술 타입과 피해를 주는 기술 수 / 자속은 자기 타입과 같은 타입)");
-    for (const p of analysis.team) {
-      const groups = moves.get(p.id)?.groups.filter((g) => g.damaging > 0);
-      if (groups?.length) lines.push(`- ${p.name}: ${groups.map((g) => `${g.type}${g.own ? "(자속)" : ""} ${g.damaging}`).join(", ")}`);
+  if (analysis.type_offense?.length) {
+    lines.push("", "## 공격 상성 (팀원이 가진 타입별로, 그 타입 공격이 효과적(×2)인 상대 타입과 통하지 않는(×0) 상대 타입 / 같은 타입 기술을 쓴다고 가정)");
+    for (const o of analysis.type_offense) {
+      const mons = o.member_ids.map((id) => names.get(id) ?? "?").join(", ");
+      lines.push(`- ${o.attack_type} (${mons}): 효과적 ${o.effective.join("·") || "없음"} / 무효 ${o.immune.join("·") || "없음"}`);
     }
   }
 
@@ -76,7 +76,7 @@ export function buildPrompt(analysis: Analysis, baseline?: BaselineInfo | null, 
     "## 질문",
     "1. 이 엔트리에서 방어상 가장 취약한 부분과 그 이유는 무엇인가요?",
     "2. 약점이 몰린 타입을 줄이려면 어떤 포켓몬을 무엇으로 바꾸는 게 좋은가요? (위 보완 방법을 참고하되, 더 나은 대안이 있으면 제안해 주세요)",
-    "3. 팀원별로 어떤 기술 타입을 고르면 팀의 약점과 공격 범위가 보완되나요?",
+    "3. 위 공격 상성을 보면 팀이 효과적으로 공략하지 못하는 타입이나 무효로 막히는 타입이 있나요? 팀원별로 어떤 기술 타입을 고르면 팀의 약점과 공격 범위가 보완되나요?",
   );
   return lines.join("\n");
 }
