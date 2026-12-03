@@ -3,6 +3,7 @@ import { m } from "motion-v";
 import { ref, watch } from "vue";
 import type { Pokemon, WeakFixMember, WeakFixOption } from "../api";
 import { POP, SPRING, stagger } from "../motion";
+import { memberAnchor } from "../anchor";
 import Fold from "./Fold.vue";
 import FixOptionRow from "./FixOptionRow.vue";
 import PokeSprite from "./PokeSprite.vue";
@@ -18,7 +19,7 @@ watch(() => props.member, () => (open.value = !!props.expanded));
 </script>
 
 <template>
-  <div data-fold-box class="scroll-mt-16">
+  <div :id="memberAnchor(weakType, member.remove.id)" data-fold-box class="scroll-mt-16 rounded-xl">
     <m.button
       type="button"
       class="flex items-center gap-2 text-left"
