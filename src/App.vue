@@ -97,11 +97,11 @@ const replacing = ref<Pokemon | null>(null);
 watch(sheetOpen, (o) => {
   if (!o) replacing.value = null;
 });
-// 넓은 화면은 고르는 칸이 항상 떠 있으니, 추가 버튼은 검색창으로 커서를 옮겨 준다.
+// 넓은 화면(키보드)에서는 열리자마자 검색창에 커서를 둔다. 폰에서는 키보드가 갑자기 뜨지 않게 두지 않는다.
 function openPicker() {
   replacing.value = null;
   sheetOpen.value = true;
-  if (desktop.value) document.querySelector<HTMLInputElement>('input[aria-label="포켓몬 검색"]')?.focus();
+  if (desktop.value) setTimeout(() => document.querySelector<HTMLInputElement>('input[aria-label="포켓몬 검색"]')?.focus(), 60);
 }
 function startReplace(p: Pokemon) {
   replacing.value = p;
@@ -139,7 +139,7 @@ const stats = computed<EntryStats | null>(() =>
   shownAnalysis.value && teamIds.value.length ? { weakSpots: shownAnalysis.value.weak_spots } : null,
 );
 const shownTeamIds = computed(() => shownAnalysis.value?.team.map((p) => p.id) ?? teamIds.value);
-const overlayOpen = computed(() => sheetOpen.value && !desktop.value);
+const overlayOpen = sheetOpen;
 
 function onKey(e: KeyboardEvent) {
   if (e.key !== "Escape" || shown.value) return;
@@ -170,9 +170,6 @@ onUnmounted(() => {
 
 // 시트·점수 화면이 열려 있으면 뒤 화면이 같이 스크롤되지 않게 한다.
 watch(overlayOpen, (open) => (document.body.style.overflow = open ? "hidden" : ""));
-watch(desktop, (d) => {
-  if (d) sheetOpen.value = false;
-});
 
 let controller: AbortController | null = null;
 watch(teamIds, async (ids) => {
@@ -265,7 +262,7 @@ function undo() {
 <template>
   <LazyMotion :features="loadMotionFeatures">
   <MotionConfig reduced-motion="user">
-  <div class="mx-auto flex min-h-dvh max-w-300 flex-col px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-40 lg:pb-16">
+  <div class="mx-auto flex min-h-dvh max-w-2xl flex-col px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-40">
     <header class="mb-2 flex items-center justify-between">
       <h1 class="px-1 pt-1 text-[2.125rem] leading-tight font-bold tracking-tight">poketry</h1>
       <div class="flex">
@@ -307,7 +304,7 @@ function undo() {
     </p>
     <p v-else-if="!ready" class="px-1 text-sm text-zinc-500">도감을 불러오는 중…</p>
 
-    <main v-else class="mt-4 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+    <main v-else class="mt-4">
       <!-- 결과: 엔트리 → 위험 타입 → 타입별 방어 → 채우려면 -->
       <div class="space-y-7">
         <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @select="startReplace" @add="openPicker" />
@@ -366,7 +363,7 @@ function undo() {
         <m.div
           v-if="sheetOpen"
           key="dim"
-          class="fixed inset-0 z-20 bg-black/40 lg:hidden"
+          class="fixed inset-0 z-20 bg-black/40"
           :initial="{ opacity: 0 }"
           :animate="{ opacity: 1 }"
           :exit="{ opacity: 0 }"
@@ -375,20 +372,20 @@ function undo() {
         />
       </AnimatePresence>
       <m.aside
-        class="fixed inset-x-0 top-24 bottom-0 z-30 flex flex-col rounded-t-2xl bg-zinc-50 shadow-2xl lg:sticky lg:top-4 lg:z-auto lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:rounded-none lg:bg-transparent lg:shadow-none dark:bg-zinc-950"
+        class="fixed inset-x-0 top-24 bottom-0 z-30 mx-auto flex max-w-2xl flex-col rounded-t-2xl bg-zinc-50 shadow-2xl dark:bg-zinc-950"
         :initial="false"
-        :animate="{ y: desktop || sheetOpen ? 0 : '100%' }"
+        :animate="{ y: sheetOpen ? 0 : '100%' }"
         :transition="{ type: 'spring', stiffness: 380, damping: 42 }"
-        :drag="desktop ? false : 'y'"
+        drag="y"
         :drag-controls="sheetDrag"
         :drag-listener="false"
         :drag-constraints="{ top: 0, bottom: 0 }"
         :drag-elastic="{ top: 0, bottom: 0.7 }"
         :on-drag-end="onSheetDragEnd"
-        :inert="!sheetOpen && !desktop"
+        :inert="!sheetOpen"
         aria-label="포켓몬 추가"
       >
-        <div class="flex shrink-0 touch-none flex-col lg:hidden" @pointerdown="sheetDrag.start($event)">
+        <div class="flex shrink-0 touch-none flex-col" @pointerdown="sheetDrag.start($event)">
           <i class="mx-auto mt-1.5 h-1.25 w-9 rounded-full bg-zinc-300 dark:bg-zinc-700" />
           <div class="flex min-h-11 items-center justify-between px-2">
             <span class="w-16" />
@@ -396,8 +393,8 @@ function undo() {
             <button type="button" class="min-h-11 w-16 text-[17px] text-(--accent)" @pointerdown.stop @click="sheetOpen = false">닫기</button>
           </div>
         </div>
-        <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:overflow-visible lg:p-0">
-          <PokemonPicker :all="pokedex" :team-ids="teamIds" :replacing="replacing" @pick="pickFromSheet" @cancel="replacing = null" @info="shown = $event" />
+        <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <PokemonPicker :all="pokedex" :team-ids="teamIds" :replacing="replacing" @pick="pickFromSheet" @info="shown = $event" />
         </div>
       </m.aside>
     </main>
@@ -409,11 +406,11 @@ function undo() {
 
     <div
       v-if="ready"
-      class="fixed inset-x-0 bottom-0 z-10 bg-zinc-50/85 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] ring-1 ring-zinc-200 backdrop-blur-xl lg:hidden dark:bg-zinc-950/85 dark:ring-zinc-800"
+      class="fixed inset-x-0 bottom-0 z-10 bg-zinc-50/85 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] ring-1 ring-zinc-200 backdrop-blur-xl dark:bg-zinc-950/85 dark:ring-zinc-800"
     >
       <m.button
         type="button"
-        class="h-12.5 w-full overflow-hidden rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white dark:text-zinc-950"
+        class="mx-auto block h-12.5 w-full max-w-2xl overflow-hidden rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white dark:text-zinc-950"
         :while-tap="{ scale: 0.97, opacity: 0.85 }"
         :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
         @click="openPicker"
