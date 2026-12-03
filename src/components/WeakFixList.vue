@@ -55,7 +55,12 @@ function toggleAndFollow(set: Set<string>, key: string, ev: Event) {
 }
 
 // 펼침/접힘: 높이와 투명도를 같이 움직여서 아래 내용이 한꺼번에 튀지 않고 따라 올라온다.
-const FOLD = { hidden: { height: 0, opacity: 0 }, shown: { height: "auto", opacity: 1 } };
+// 움직이는 동안만 overflow를 가리고, 끝나면 풀어 준다. 항상 가려 두면 알약의 테두리·진화 배지가 잘리고,
+// 그 안의 sticky "접기"가 화면이 아니라 이 묶음 안에 갇힌다.
+const FOLD = {
+  hidden: { height: 0, opacity: 0, overflow: "hidden" },
+  shown: { height: "auto", opacity: 1, overflow: "hidden", transitionEnd: { overflow: "visible" } },
+};
 const FOLD_SPRING = { type: "spring", stiffness: 380, damping: 38 } as const;
 </script>
 
@@ -97,7 +102,7 @@ const FOLD_SPRING = { type: "spring", stiffness: 380, damping: 38 } as const;
             :animate="{ ...FOLD.shown, paddingTop: 10, paddingBottom: 10 }"
             :exit="{ ...FOLD.hidden, paddingTop: 0, paddingBottom: 0 }"
             :transition="FOLD_SPRING"
-            class="scroll-mt-16 overflow-hidden"
+            class="scroll-mt-16"
           >
             <m.button
               type="button"
@@ -120,7 +125,6 @@ const FOLD_SPRING = { type: "spring", stiffness: 380, damping: 38 } as const;
                 :animate="{ ...FOLD.shown, paddingTop: 8 }"
                 :exit="{ ...FOLD.hidden, paddingTop: 0 }"
                 :transition="FOLD_SPRING"
-                class="overflow-hidden"
               >
                 <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                   <!-- 타입마다 알약으로 감싸고, 그 위험 타입을 줄여 받으면 ½, 아예 안 받으면 무효를 알약 안에 적는다 -->
@@ -160,7 +164,7 @@ const FOLD_SPRING = { type: "spring", stiffness: 380, damping: 38 } as const;
                     :animate="FOLD.shown"
                     :exit="FOLD.hidden"
                     :transition="FOLD_SPRING"
-                    class="flex flex-wrap gap-2.5 overflow-hidden"
+                    class="flex flex-wrap gap-2.5"
                   >
                     <li v-for="line in linesOf(o).slice(FIRST_POKEMON)" :key="line[0]!.id" class="mt-2.5">
                       <PickPill :line="line" @pick="(id) => $emit('swap', mem.remove.id, id)" />
