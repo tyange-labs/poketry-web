@@ -52,7 +52,7 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
         <div v-if="pending.has(p.id)" class="min-h-14 rounded-xl border-[1.5px] border-dashed border-zinc-400 dark:border-zinc-600" />
         <m.div
           v-else
-          :initial="landed.has(p.id) ? { scale: 0.86, opacity: 0 } : first ? { opacity: 0, y: 12 } : false"
+          :initial="landed.has(p.id) ? { scale: 0.86, opacity: 0 } : first ? { y: 12 } : false"
           :animate="{ scale: 1, opacity: 1, y: 0 }"
           :transition="first ? { ...SPRING.list, delay: stagger(i, 0.06, 6) } : SPRING.bounce"
           class="relative rounded-xl bg-white ring-1 transition-colors dark:bg-zinc-900"

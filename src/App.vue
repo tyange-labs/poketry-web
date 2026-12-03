@@ -8,7 +8,7 @@ import { teamQuery } from "./team";
 import { useTeam } from "./useTeam";
 import EvolutionDialog from "./components/EvolutionDialog.vue";
 import FlightLayer from "./components/FlightLayer.vue";
-import { SPRING } from "./motion";
+import { CROSSFADE, SPRING } from "./motion";
 
 const { teamIds, team, ready, loadError, canUndo, canRedo, undo, redo, clear, init, add, shown, shownChain, formsBySpecies, full } = useTeam();
 const route = useRoute();
@@ -90,12 +90,12 @@ watch(
     <p v-if="loadError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
       도감을 불러오지 못했어요: {{ loadError }}
     </p>
-    <!-- 뼈대가 먼저 사라지고(wait) 화면이 나타난다. 안의 블록은 Reveal로 위에서부터 차례로 떠오른다. -->
-    <AnimatePresence v-else mode="wait" :initial="false">
-      <m.div v-if="!ready" key="skeleton" :exit="{ opacity: 0 }" :transition="{ duration: 0.15 }">
+    <!-- 뼈대와 화면이 겹쳐서 교차 페이드한다(popLayout). 둘 다 안 보이는 순간이 없어서 깜빡이지 않는다. 안의 블록은 Reveal로 위에서부터 차례로 떠오른다. -->
+    <AnimatePresence v-else as="div" class="relative" mode="popLayout" :initial="false">
+      <m.div v-if="!ready" key="skeleton" :exit="{ opacity: 0 }" :transition="CROSSFADE">
         <PageSkeleton :variant="route.name === 'fix' ? 'fix' : 'home'" />
       </m.div>
-      <m.div v-else key="view" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :transition="{ duration: 0.2 }">
+      <m.div v-else key="view" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :transition="CROSSFADE">
         <RouterView />
       </m.div>
     </AnimatePresence>
