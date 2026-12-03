@@ -2,11 +2,11 @@
 import { m } from "motion-v";
 import { ref, watch } from "vue";
 import type { Pokemon, WeakFixMember, WeakFixOption } from "../api";
-import { stickyClose, toggleAndFollow } from "../follow";
 import { POP, stagger } from "../motion";
 import Fold from "./Fold.vue";
 import FixOptionRow from "./FixOptionRow.vue";
 import PokeSprite from "./PokeSprite.vue";
+import ScrollTopButton from "./ScrollTopButton.vue";
 
 const FIRST_OPTIONS = 2;
 const props = defineProps<{ member: WeakFixMember; weakType: string; linesOf: (o: WeakFixOption) => Pokemon[][] }>();
@@ -48,16 +48,18 @@ watch(() => props.member, () => (open.value = false));
         </m.li>
       </ul>
     </Fold>
-    <m.button
-      v-if="member.options.length > FIRST_OPTIONS"
-      type="button"
-      class="mt-2 w-full rounded-xl py-2 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-      :class="open ? stickyClose : ''"
-      :while-tap="{ scale: 0.97 }"
-      :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
-      @click="toggleAndFollow($event, open, () => (open = !open))"
-    >
-      {{ open ? "접기 ▲" : `다른 타입 조합 ${member.options.length - FIRST_OPTIONS}개 더 보기` }}
-    </m.button>
+    <template v-if="member.options.length > FIRST_OPTIONS">
+      <ScrollTopButton v-if="open" />
+      <m.button
+        v-else
+        type="button"
+        class="mt-2 w-full rounded-xl py-2 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+        :while-tap="{ scale: 0.97 }"
+        :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+        @click="open = true"
+      >
+        다른 타입 조합 {{ member.options.length - FIRST_OPTIONS }}개 더 보기
+      </m.button>
+    </template>
   </div>
 </template>

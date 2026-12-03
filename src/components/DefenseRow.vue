@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { ChevronRight } from "@lucide/vue";
 import { AnimatePresence, m } from "motion-v";
 import { computed } from "vue";
+import { RouterLink, type RouteLocationRaw } from "vue-router";
 import type { Pokemon, WeaknessRow } from "../api";
 import type { Status } from "../score";
 import MemberStack from "./MemberStack.vue";
@@ -8,7 +10,8 @@ import PokeSprite from "./PokeSprite.vue";
 import TypeBadge from "./TypeBadge.vue";
 
 // 한 타입의 방어 한 줄: 약점·반감·무효 개수와, 그 팀원들의 작은 동그라미 이미지(누르면 펼쳐진다).
-const props = defineProps<{ w: WeaknessRow; status: Status; team: Pokemon[]; openKey: string | null; plain?: boolean }>();
+// to: 이 타입의 약점 보완 추천 화면. 없으면 링크를 달지 않는다.
+const props = defineProps<{ w: WeaknessRow; status: Status; team: Pokemon[]; openKey: string | null; plain?: boolean; to?: RouteLocationRaw }>();
 const emit = defineEmits<{ open: [key: string | null] }>();
 
 const num = (n: number) => (n > 0 ? String(n) : "–");
@@ -26,7 +29,11 @@ const openGroup = computed(() => groups.value.find((g) => props.openKey === key(
 
 <template>
   <div class="relative grid min-h-11 grid-cols-[minmax(0,1fr)_5rem_4.25rem_4.25rem] items-center gap-1" :class="plain ? 'text-zinc-500' : ''">
-    <span class="flex items-center gap-2">
+    <RouterLink v-if="to" :to="to" class="flex min-h-11 items-center gap-0.5 rounded-lg" :aria-label="`${w.attack_type} 약점 보완 추천 보기`">
+      <TypeBadge :type="w.attack_type" size="lg" />
+      <ChevronRight :size="18" :stroke-width="1.75" class="text-zinc-400" aria-hidden="true" />
+    </RouterLink>
+    <span v-else class="flex items-center gap-2">
       <TypeBadge :type="w.attack_type" size="lg" />
     </span>
     <span v-for="g in groups" :key="g.kind" data-stack-root class="flex items-center justify-end gap-1">
