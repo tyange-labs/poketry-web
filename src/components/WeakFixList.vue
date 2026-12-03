@@ -36,8 +36,8 @@ function linesOf(o: WeakFixOption): Pokemon[][] {
     props.chains,
   );
 }
-// 펼친 뒤의 "접기"는 긴 목록 아래까지 내려가지 않아도 되도록 화면 아래(하단 버튼 위)에 붙여 둔다.
-const stickyClose = "sticky bottom-24 z-10 bg-white/90 shadow-sm ring-1 ring-zinc-200 backdrop-blur dark:bg-zinc-900/90 dark:ring-zinc-700";
+// 펼친 뒤의 "접기"는 긴 목록 아래까지 내려가지 않아도 되도록 화면 아래(하단 버튼 위)에 작은 알약으로 띄워 둔다.
+const stickyClose = "sticky bottom-28 z-10 mx-auto flex w-fit! px-6 bg-white text-zinc-700! shadow-md ring-1 ring-zinc-300 dark:bg-zinc-800 dark:text-zinc-200! dark:ring-zinc-600";
 const memberKey = (type: string, out: number) => `${type}:${out}`;
 const optionKey = (type: string, out: number, o: WeakFixOption) => `${type}:${out}:${o.types.join("/")}`;
 function toggle(set: Set<string>, key: string) {
