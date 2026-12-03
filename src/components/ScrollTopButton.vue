@@ -19,7 +19,7 @@ const visible = computed(() => y.value > SHOW_AFTER);
       <m.button
         v-if="visible"
         type="button"
-        class="pointer-events-auto flex size-11 items-center justify-center rounded-full bg-white text-zinc-700 shadow-md ring-1 ring-zinc-300 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-600"
+        class="glass pointer-events-auto flex size-11 items-center justify-center rounded-full text-zinc-700 dark:text-zinc-200"
         aria-label="맨 위로"
         title="맨 위로"
         :initial="{ opacity: 0, scale: 0.7, y: 8 }"

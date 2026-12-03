@@ -202,14 +202,14 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
       </div>
     </m.aside>
   </main>
-  <div
-    v-if="ready"
-    class="fixed inset-x-0 bottom-0 z-10 bg-zinc-50/85 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] ring-1 ring-zinc-200 backdrop-blur-xl dark:bg-zinc-950/85 dark:ring-zinc-800"
-  >
+  <!-- 바 없이 떠 있는 유리 알약. 뒤의 내용이 비쳐 보이고 바닥에서 살짝 띄운다. -->
+  <div v-if="ready" class="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center pb-[max(1.25rem,env(safe-area-inset-bottom))]">
     <m.button
       type="button"
-      class="mx-auto flex h-12 w-full max-w-[30rem] items-center justify-center gap-2 overflow-hidden rounded-[14px] bg-zinc-200/70 text-[16px] font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-      :while-tap="{ scale: 0.97, opacity: 0.8 }"
+      class="glass pointer-events-auto flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[16px] font-medium text-zinc-800 dark:text-zinc-100"
+      :initial="{ opacity: 0, y: 16 }"
+      :animate="{ opacity: 1, y: 0 }"
+      :while-tap="{ scale: 0.95 }"
       :transition="SPRING.tap"
       @click="openPicker"
     >
