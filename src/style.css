@@ -47,6 +47,11 @@ button:not(:disabled),
 summary {
   cursor: pointer;
 }
+/* 비활성 버튼은 글자 위에서 텍스트(I빔) 커서가 되지 않게 금지 커서로 둔다. */
+button:disabled,
+[role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+}
 
 /* 떠 있는 유리: 뒤를 흐리고 채도를 올려 비쳐 보이게 하고, 위쪽 가장자리에 빛 한 줄과 옅은 그림자를 둔다. */
 .glass {
