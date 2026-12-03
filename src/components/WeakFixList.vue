@@ -56,10 +56,6 @@ const flip = (type: string) => (openFix.has(type) ? openFix.delete(type) : openF
       >
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <TypeBadge :type="fix.weak_type" size="xl" />
-          <span
-            class="rounded-full px-2 py-0.5 text-xs font-semibold"
-            :class="fix.danger ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'"
-          >{{ fix.danger ? "위험" : "주의" }}</span>
           <span class="inline-flex items-center gap-1 text-red-600 dark:text-red-400">
             <ShieldIcon kind="broken" :size="22" :label="`${fix.weak_type} 약점 ${fix.weak_members.length}명`" />
             <b class="text-[22px] leading-none tabular-nums">{{ fix.weak_members.length }}</b>
