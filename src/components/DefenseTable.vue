@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { AnimatePresence, m } from "motion-v";
-import { computed, ref } from "vue";
-import type { WeaknessRow } from "../api";
-import { STATUS_LABEL, statusOf, type Status } from "../score";
-import TypeBadge from "./TypeBadge.vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import type { Pokemon, WeaknessRow } from "../api";
+import { statusOf, type Status } from "../score";
+import DefenseRow from "./DefenseRow.vue";
 
-const props = defineProps<{ weaknesses: WeaknessRow[]; weakSpots: string[] }>();
+const props = defineProps<{ weaknesses: WeaknessRow[]; weakSpots: string[]; team: Pokemon[] }>();
 
 const ORDER: Record<Status, number> = { weak: 0, tie: 1, ok: 2 };
 const rows = computed(() =>
@@ -18,8 +18,13 @@ const shown = computed(() => rows.value.filter((r) => r.w.weak_count > 0));
 const rest = computed(() => rows.value.filter((r) => r.w.weak_count === 0));
 const showRest = ref(false);
 
-const num = (n: number) => (n > 0 ? String(n) : "–");
-const dot: Record<Status, string> = { weak: "bg-red-600 dark:bg-red-400", tie: "bg-amber-600 dark:bg-amber-400", ok: "" };
+// 펼친 동그라미 이미지는 한 번에 하나. 다른 곳을 누르면 닫힌다.
+const openKey = ref<string | null>(null);
+function outside(e: Event) {
+  if (openKey.value && !(e.target as HTMLElement | null)?.closest("[data-stack-root]")) openKey.value = null;
+}
+onMounted(() => document.addEventListener("pointerdown", outside));
+onBeforeUnmount(() => document.removeEventListener("pointerdown", outside));
 </script>
 
 <template>
@@ -29,7 +34,7 @@ const dot: Record<Status, string> = { weak: "bg-red-600 dark:bg-red-400", tie: "
       <span class="font-normal">팀원 수</span>
     </h2>
     <div class="rounded-xl bg-white px-4 py-1 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">
-      <div class="grid grid-cols-[1fr_3.25rem_2.5rem_2.5rem] items-center gap-1 py-1.5 text-xs text-zinc-500">
+      <div class="grid grid-cols-[minmax(0,1fr)_5rem_4.25rem_4.25rem] items-center gap-1 py-1.5 text-xs text-zinc-500">
         <span>공격 타입</span><span class="text-right">약점</span><span class="text-right">반감</span><span class="text-right">무효</span>
       </div>
       <AnimatePresence as="ul" mode="popLayout" :initial="false">
@@ -41,25 +46,9 @@ const dot: Record<Status, string> = { weak: "bg-red-600 dark:bg-red-400", tie: "
           :animate="{ opacity: 1, x: 0 }"
           :exit="{ opacity: 0, x: 8 }"
           :transition="{ type: 'spring', stiffness: 420, damping: 34 }"
-          class="grid min-h-10 grid-cols-[1fr_3.25rem_2.5rem_2.5rem] items-center gap-1 border-t border-zinc-100 dark:border-zinc-800"
+          class="border-t border-zinc-100 dark:border-zinc-800"
         >
-          <span class="flex items-center gap-2">
-            <TypeBadge :type="r.w.attack_type" size="lg" />
-            <span v-if="r.status !== 'ok'" class="inline-flex items-center gap-1 text-xs font-medium text-zinc-900 dark:text-zinc-100">
-              <i class="size-2 rounded-full" :class="dot[r.status]" />{{ STATUS_LABEL[r.status] }}
-            </span>
-          </span>
-          <span class="relative text-right tabular-nums" :class="r.status === 'weak' ? 'font-semibold text-red-700 dark:text-red-400' : 'font-medium'">
-            <!-- 4배 약점 표시는 숫자 칸 밖(왼쪽)에 띄워 둬서 숫자 정렬을 흐트리지 않는다 -->
-            <small
-              v-if="r.w.weak4_count"
-              class="absolute top-1/2 right-full mr-1 -translate-y-1/2 rounded bg-red-50 px-1 text-[10px] leading-4 font-semibold whitespace-nowrap text-red-600 dark:bg-red-950 dark:text-red-300"
-              :title="`${r.w.weak4_count}명은 4배로 맞아요`"
-            >4배</small>
-            {{ r.w.weak_count }}
-          </span>
-          <span class="text-right tabular-nums text-zinc-600 dark:text-zinc-400">{{ num(r.w.resist_count) }}</span>
-          <span class="text-right tabular-nums text-zinc-600 dark:text-zinc-400">{{ num(r.w.immune_count) }}</span>
+          <DefenseRow :w="r.w" :status="r.status" :team="team" :open-key="openKey" @open="openKey = $event" />
         </m.li>
       </AnimatePresence>
 
@@ -73,15 +62,8 @@ const dot: Record<Status, string> = { weak: "bg-red-600 dark:bg-red-400", tie: "
           :exit="{ height: 0, opacity: 0 }"
           :transition="{ type: 'spring', stiffness: 380, damping: 38 }"
         >
-          <li
-            v-for="r in rest"
-            :key="r.w.attack_type"
-            class="grid min-h-10 grid-cols-[1fr_3.25rem_2.5rem_2.5rem] items-center gap-1 border-t border-zinc-100 text-zinc-500 dark:border-zinc-800"
-          >
-            <span><TypeBadge :type="r.w.attack_type" size="lg" /></span>
-            <span class="text-right tabular-nums">–</span>
-            <span class="text-right tabular-nums">{{ num(r.w.resist_count) }}</span>
-            <span class="text-right tabular-nums">{{ num(r.w.immune_count) }}</span>
+          <li v-for="r in rest" :key="r.w.attack_type" class="border-t border-zinc-100 dark:border-zinc-800">
+            <DefenseRow plain :w="r.w" :status="r.status" :team="team" :open-key="openKey" @open="openKey = $event" />
           </li>
         </m.ul>
       </AnimatePresence>

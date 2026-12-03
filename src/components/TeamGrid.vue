@@ -3,12 +3,15 @@ import { AnimatePresence, m } from "motion-v";
 import { computed } from "vue";
 import type { Pokemon } from "../api";
 import { MAX_TEAM } from "../team";
+import PokeSprite from "./PokeSprite.vue";
 import TypeBadge from "./TypeBadge.vue";
 
 // pending: 이미지가 날아오는 중이라 아직 빈자리로 보이는 칸. landed: 날아와서 채워지는 칸(튀어 오르며 나타난다).
 const props = defineProps<{ team: Pokemon[]; changedId: number | null; pending: Set<number>; landed: Set<number> }>();
 defineEmits<{ remove: [id: number]; info: [pokemon: Pokemon]; add: [] }>();
 const empty = computed(() => MAX_TEAM - props.team.length);
+// 이름은 줄바꿈하지 않는다. 대신 길수록 글자를 조금 줄여서 칸 안에 한 줄로 담는다.
+const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.length === 5 ? "text-[14px]" : name.length === 6 ? "text-[13px]" : "text-[12px]");
 </script>
 
 <template>
@@ -62,14 +65,15 @@ const empty = computed(() => MAX_TEAM - props.team.length);
           />
           <m.button
             type="button"
-            class="flex min-h-14 w-full flex-col items-start justify-center gap-0.5 rounded-xl px-2.5 py-2 pr-7 text-left"
+            class="flex min-h-14 w-full flex-col items-start justify-center gap-1 rounded-xl px-2.5 pt-2 pb-2.5 text-left"
             :title="`${p.name} 진화 계통 보기`"
             :while-tap="{ scale: 0.96 }"
             :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
             @click="$emit('info', p)"
           >
-            <span class="w-full truncate text-[15px] font-semibold">{{ p.name }}</span>
-            <span class="flex flex-wrap gap-x-2"><TypeBadge v-for="t in p.types" :key="t" :type="t" small /></span>
+            <PokeSprite :pokemon="p" :size="44" class="-mt-1 -ml-1" />
+            <span class="w-full font-semibold whitespace-nowrap" :class="nameSize(p.name)">{{ p.name }}</span>
+            <span class="flex flex-nowrap gap-x-2 whitespace-nowrap"><TypeBadge v-for="t in p.types" :key="t" :type="t" small /></span>
           </m.button>
           <m.button
             type="button"
