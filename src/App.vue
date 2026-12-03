@@ -184,7 +184,19 @@ watch([analysis, gate, analyzing], () => {
   taken.clear();
 });
 
+// 엔트리가 바뀌면 바뀐 엔트리 칸이 화면에 보이게 한다. 이미 보이면 가만히 둔다.
+// 순간 이동 대신 부드럽게 스크롤한다(이미지가 날아가는 도착점도 따라 움직인다).
+function focusEntry() {
+  const el = document.querySelector<HTMLElement>('[aria-label="내 엔트리"]');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (r.top >= 56 && r.bottom <= window.innerHeight * 0.7) return;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 72), behavior: reduced ? "auto" : "smooth" });
+}
+
 function add(id: number, origin?: AddOrigin) {
+  focusEntry();
   if (!origin || teamIds.value.includes(id) || full.value) {
     change(addMember(teamIds.value, id), id);
     return;
@@ -207,6 +219,7 @@ function remove(id: number) {
   );
 }
 function swap(out: number, incoming: number) {
+  focusEntry();
   change(replaceMember(teamIds.value, out, incoming), incoming);
 }
 function clear() {
@@ -293,7 +306,7 @@ function undo() {
           <div>
             <Verdict :weaknesses="shownAnalysis.weaknesses" :stats="stats" :previous="previous" />
           </div>
-          <DefenseTable :weaknesses="shownAnalysis.weaknesses" :weak-spots="shownAnalysis.weak_spots" />
+          <DefenseTable :weaknesses="shownAnalysis.weaknesses" :weak-spots="shownAnalysis.weak_spots" :team="shownAnalysis.team" />
           <SlotPlanView v-if="shownAnalysis.plan" :plan="shownAnalysis.plan" :chains="chains" :team-ids="shownTeamIds" :taken="taken" @pick="add" />
           <WeakFixList
             v-else-if="shownAnalysis.weak_fixes?.length"

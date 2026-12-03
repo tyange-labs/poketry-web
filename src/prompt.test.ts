@@ -9,7 +9,7 @@ const venu = mon(445, "한카리아스", ["드래곤", "땅"]);
 function analysis(team: Pokemon[], score: number, spots: string[]): Analysis {
   return {
     team,
-    weaknesses: spots.map((t) => ({ attack_type: t, weak_weight: 3, resist_weight: 1, points: -10, weak_count: 3, weak4_count: 0, resist_count: 1, immune_count: 0 })),
+    weaknesses: spots.map((t) => ({ attack_type: t, weak_weight: 3, resist_weight: 1, points: -10, weak_count: 3, weak4_count: 0, resist_count: 1, immune_count: 0, weak_ids: [], resist_ids: [], immune_ids: [] })),
     weak_spots: spots,
     score,
     member_swaps: [],

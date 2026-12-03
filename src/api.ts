@@ -29,6 +29,12 @@ export interface WeaknessRow {
   weak_count: number;
   /** 그중 4배로 맞는 팀원 수 */
   weak4_count: number;
+  /** 이 타입에 약점인 팀원의 포켓몬 id. 4배가 앞(`weak4_count`명). */
+  weak_ids: number[];
+  /** 반감 이하로 받는 팀원(무효 제외). 4배 반감이 앞. */
+  resist_ids: number[];
+  /** 무효인 팀원. */
+  immune_ids: number[];
   /** 이 타입을 반감 이하로 받는 팀원 수(무효는 따로) */
   resist_count: number;
   /** 이 타입이 안 통하는(무효) 팀원 수 */
