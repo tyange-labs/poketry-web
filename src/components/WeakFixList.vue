@@ -45,12 +45,34 @@ function toggle(set: Set<string>, key: string) {
   else set.add(key);
 }
 
-// 접을 때 그 묶음의 맨 위가 화면 위로 지나가 있으면, 먼저 맨 위로 올려 놓고 그 자리에서 접는다.
-// (접히면서 문서가 짧아져 부드러운 스크롤이 끊기므로 즉시 옮긴다. 접히는 내용은 화면 아래쪽에서 줄어든다.)
-function toggleAndFollow(set: Set<string>, key: string, ev: Event) {
+// 접을 때 그 묶음의 맨 위가 화면 위로 지나가 있으면, 먼저 맨 위까지 부드럽게 스크롤해 올린 뒤(그동안 내용은 그대로)
+// 거기서 접는다. 접히면서 문서가 짧아지면 스크롤이 끊기므로, 스크롤이 멈춘 다음에 접는다.
+function scrollSettled(): Promise<void> {
+  return new Promise((resolve) => {
+    let last = window.scrollY;
+    let still = 0;
+    let moved = false;
+    const started = performance.now();
+    const tick = () => {
+      const moving = Math.abs(window.scrollY - last) >= 0.5;
+      if (moving) moved = true;
+      still = moving ? 0 : still + 1;
+      last = window.scrollY;
+      const waited = performance.now() - started;
+      // 스크롤이 시작된 뒤 멈추면 끝. 시작도 안 하면(이미 맨 위 근처) 잠깐만 기다린다.
+      if ((moved && still >= 4) || (!moved && waited > 150) || waited > 1200) resolve();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+async function toggleAndFollow(set: Set<string>, key: string, ev: Event) {
   const closing = set.has(key);
   const box = (ev.currentTarget as HTMLElement | null)?.closest("li");
-  if (closing && box && box.getBoundingClientRect().top < 0) box.scrollIntoView({ behavior: "instant", block: "start" });
+  if (closing && box && box.getBoundingClientRect().top < 0) {
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+    await scrollSettled();
+  }
   toggle(set, key);
 }
 
@@ -61,7 +83,13 @@ const FOLD = {
   hidden: { height: 0, opacity: 0, overflow: "hidden" },
   shown: { height: "auto", opacity: 1, overflow: "hidden", transitionEnd: { overflow: "visible" } },
 };
-const FOLD_SPRING = { type: "spring", stiffness: 380, damping: 38 } as const;
+// 길게 줄어드는 것도 튀지 않게: 크기는 천천히 잦아드는 곡선으로, 투명도는 더 빨리.
+const EASE = [0.22, 1, 0.36, 1] as const;
+const FOLD_SPRING = {
+  duration: 0.5,
+  ease: EASE,
+  opacity: { duration: 0.22, ease: "easeOut" },
+} as const;
 </script>
 
 <template>
