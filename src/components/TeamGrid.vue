@@ -38,7 +38,7 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
       </span>
     </h2>
     <!-- initial를 끄지 않는다: 켜 두어야 처음 열릴 때 카드의 initial(차례로 떠오름)이 적용된다. 그 뒤에 들어오는 카드는 first가 꺼져 있어 움직이지 않는다. -->
-    <AnimatePresence as="ul" mode="popLayout" class="grid grid-cols-3 gap-2">
+    <AnimatePresence as="ul" mode="popLayout" class="grid grid-cols-3 auto-rows-fr gap-2">
       <m.li
         v-for="(p, i) in team"
         :key="p.id"
