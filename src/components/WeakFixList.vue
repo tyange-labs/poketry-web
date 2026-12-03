@@ -7,7 +7,6 @@ import { stickyClose, toggleAndFollow } from "../follow";
 import { POP, stagger } from "../motion";
 import FixMemberBlock from "./FixMemberBlock.vue";
 import Fold from "./Fold.vue";
-import PokeSprite from "./PokeSprite.vue";
 import ShieldIcon from "./ShieldIcon.vue";
 import TypeBadge from "./TypeBadge.vue";
 
@@ -21,7 +20,6 @@ watch(
   () => openFix.clear(),
 );
 
-const membersOf = (ids: number[]) => ids.map((id) => props.team.find((p) => p.id === id)).filter((p): p is Pokemon => !!p);
 
 // 진화로 이어지는 후보는 한 알약으로 묶고, 이미 팀에 있는 포켓몬은 뺀다. 선택지마다 한 번만 계산해 둔다.
 const linesCache = new WeakMap<WeakFixOption, { ver: string; lines: Pokemon[][] }>();
@@ -59,9 +57,6 @@ const flip = (type: string) => (openFix.has(type) ? openFix.delete(type) : openF
           <span class="inline-flex items-center gap-1 text-red-600 dark:text-red-400">
             <ShieldIcon kind="broken" :size="22" :label="`${fix.weak_type} 약점 ${fix.weak_members.length}명`" />
             <b class="text-[22px] leading-none tabular-nums">{{ fix.weak_members.length }}</b>
-          </span>
-          <span class="flex -space-x-2">
-            <PokeSprite v-for="p in membersOf(fix.weak_members)" :key="p.id" :pokemon="p" :size="30" :title="p.name" />
           </span>
         </div>
         <p v-if="!fix.members.length" class="mt-2 text-sm text-zinc-500">한 마리만 바꿔서는 이 타입을 보완하기 어려워요.</p>
