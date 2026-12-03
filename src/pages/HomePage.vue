@@ -10,7 +10,7 @@ import BaselineBar from "../components/BaselineBar.vue";
 import AnalysisSkeleton from "../components/AnalysisSkeleton.vue";
 import Reveal from "../components/Reveal.vue";
 import DefenseTable from "../components/DefenseTable.vue";
-import MoveBrowser from "../components/MoveBrowser.vue";
+import TypeOffenseList from "../components/TypeOffenseList.vue";
 import PokemonPicker from "../components/PokemonPicker.vue";
 import SlotPlanView from "../components/SlotPlanView.vue";
 import TeamGrid from "../components/TeamGrid.vue";
@@ -148,7 +148,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
         <Reveal v-if="shownAnalysis.plan" :index="1">
           <SlotPlanView :plan="shownAnalysis.plan" :chains="chains" :team-ids="shownTeamIds" :taken="taken" @pick="add" />
         </Reveal>
-        <Reveal :index="2"><MoveBrowser :team="shownAnalysis.team" /></Reveal>
+        <Reveal v-if="shownAnalysis.type_offense?.length" :index="2"><TypeOffenseList :rows="shownAnalysis.type_offense" :team="shownAnalysis.team" /></Reveal>
         <Reveal :index="3">
         <m.button
           type="button"
