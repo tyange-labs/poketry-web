@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft } from "@lucide/vue";
-import { computed } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { computed, watch } from "vue";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { goToAnchor, memberAnchor } from "../anchor";
 import { MAX_TEAM } from "../team";
 import { useTeam } from "../useTeam";
@@ -13,6 +13,7 @@ import WeakFixList from "../components/WeakFixList.vue";
 
 const props = defineProps<{ type: string }>();
 const route = useRoute();
+const router = useRouter();
 const { shownAnalysis, chains, shownTeamIds, teamIds, analyzing, gate, swap, shown } = useTeam();
 
 const members = computed(() => shownAnalysis.value?.team ?? []);
@@ -22,6 +23,15 @@ const weakIds = computed(() => new Set(fixes.value[0]?.weak_members ?? []));
 const weakMembers = computed(() => members.value.filter((p) => weakIds.value.has(p.id)));
 const linkable = computed(() => new Set((fixes.value[0]?.members ?? []).map((m) => m.remove.id)));
 const home = computed(() => ({ name: "home", query: route.query }));
+
+// 6마리가 찬 분석에서 이 타입이 더는 약점이 아니면 보완할 게 없으니 메인으로 돌아간다(뒤로 가기에 이 화면이 남지 않게 replace).
+watch(
+  [shownAnalysis, fixes, analyzing],
+  () => {
+    if (shownAnalysis.value && !analyzing.value && members.value.length === MAX_TEAM && !fixes.value.length) router.replace(home.value);
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
