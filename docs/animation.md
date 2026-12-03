@@ -48,14 +48,19 @@ poketry-web의 모든 움직임은 이 문서의 원칙과 `src/motion.ts`의 �
 화면이 요소별로 뚝뚝 끊겨 나타나지 않게, **틀을 먼저 깔고 한 번에 바꾼다.**
 - 도감을 받는 동안: `PageSkeleton`(홈은 엔트리 6칸 + 버튼 + 방어 표, 보완 화면은 뒤로 링크 + 아바타 + 카드)을 실제와 같은 배치·높이로 둔다.
 - 도감은 왔고 분석 결과를 기다리는 동안: 엔트리는 그대로 보여 주고 방어 표 자리에만 `AnalysisSkeleton`을 둔다.
-- 뼈대는 `.skeleton`(옅은 띠가 흐르는 shimmer, `style.css`)을 쓴다. 움직임 줄이기에서는 가만히 둔다. 실제 내용으로 바뀔 때는 `.fade-in`(0.28초, `backwards`라서 `opacity-50` 같은 다른 불투명도를 덮지 않는다)으로 한 번만 나타난다.
+- 뼈대는 `.skeleton`(옅은 띠가 흐르는 shimmer, `style.css`)을 쓴다. 움직임 줄이기에서는 가만히 둔다.
+- **뼈대 → 내용은 "사라진 뒤 차례로 떠오른다".** 뼈대를 `AnimatePresence mode="wait"` 안에 두고 0.15초에 걸쳐 사라지게 한 다음, 내용의 블록을 `components/Reveal.vue`로
+  감싸 `index` 순서(0, 1, 2…)로 조금씩 늦게 아래에서 떠오르게 한다(`stagger`, 상한 있음). 뼈대가 즉시 사라지고 내용이 한 번에 나타나면 "뿅" 하고 튀어 보인다.
+- 카드 목록(엔트리)은 첫 화면을 열 때만 카드가 왼쪽 위부터 차례로 떠오른다(`TeamGrid`의 `first`). 이후에 들어오는 카드는 기존 연출(날아와 채움)을 쓴다.
+  `AnimatePresence`에 `:initial="false"`를 주면 자식의 `initial`이 통째로 무시되니, 첫 등장 연출이 필요한 목록에는 주지 않는다.
+- 불투명도를 CSS 클래스(`opacity-50`)로 주는 요소를 같은 요소에서 motion의 `opacity`로 움직이지 않는다(인라인 값이 클래스를 덮는다). 겉은 motion, 안쪽은 클래스로 나눈다.
 - 새 화면을 만들 때도 같은 원칙: 뼈대의 높이·간격을 실제 화면과 맞춘다(자리가 튀지 않게).
 
 ## 4. 만든 패턴과 위치
 
 - **펼침 상자**: `components/Fold.vue` + `motion.ts`의 `fold`. 항목은 안쪽에서 `POP` + `stagger`.
 - **정렬 전환**: `components/DefenseTable.vue` — `mode="wait"` 바깥 상자(0.12초 페이드) + 안쪽 줄 `stagger`. 처음 한 번은 움직이지 않는다(`swapped`).
-- **뼈대**: `components/SkeletonRows.vue`(줄), `AnalysisSkeleton.vue`(방어 표), `PageSkeleton.vue`(첫 화면).
+- **뼈대**: `components/SkeletonRows.vue`(줄), `AnalysisSkeleton.vue`(방어 표), `PageSkeleton.vue`(첫 화면). **등장**: `components/Reveal.vue`.
 - **맨 위로**: `components/ScrollTopButton.vue` — 하단 바 위에 `sticky bottom-28`로 떠 있는 작은 둥근 버튼. 긴 화면 하나당 하나만 둔다. 맨 위 160px 안이 보이는 동안은 숨기고(자리는 유지), 넘어가면 페이드·스케일로 나타난다.
 - **펼친 채로 시작하는 목록**: `WeakFixList`·`FixMemberBlock`·`FixOptionRow`의 `expanded` — 더 보기 버튼과 맨 위로 버튼을 없애고, 화면(`FixPage`)이 맨 위로 버튼을 한 번만 둔다.
 - **엔트리로 포커스**: `useTeam.focusEntry` — 화면 밖일 때만 `smoothScrollTo`.

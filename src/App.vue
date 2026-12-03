@@ -90,8 +90,15 @@ watch(
     <p v-if="loadError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
       도감을 불러오지 못했어요: {{ loadError }}
     </p>
-    <PageSkeleton v-else-if="!ready" :variant="route.name === 'fix' ? 'fix' : 'home'" />
-    <RouterView v-else />
+    <!-- 뼈대가 먼저 사라지고(wait) 화면이 나타난다. 안의 블록은 Reveal로 위에서부터 차례로 떠오른다. -->
+    <AnimatePresence v-else mode="wait" :initial="false">
+      <m.div v-if="!ready" key="skeleton" :exit="{ opacity: 0 }" :transition="{ duration: 0.15 }">
+        <PageSkeleton :variant="route.name === 'fix' ? 'fix' : 'home'" />
+      </m.div>
+      <m.div v-else key="view" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :transition="{ duration: 0.2 }">
+        <RouterView />
+      </m.div>
+    </AnimatePresence>
 
     <footer class="mt-auto pt-12 text-center text-xs leading-relaxed text-balance text-zinc-500">
       비공식 팬 도구예요. 포켓몬 이미지는 <a class="underline" href="https://github.com/PokeAPI/sprites">PokeAPI/sprites</a>에서 가져오며,
