@@ -16,6 +16,8 @@ const pokedex = shallowRef<Pokemon[]>([]);
 const chains = shallowRef<EvolutionNode[]>([]);
 const loadError = ref<string | null>(null);
 const ready = ref(false);
+// 첫 화면이 모두 준비됐는가(도감 + 엔트리가 있으면 첫 분석 결과까지). 한 번 참이 되면 그대로 둔다. 이 전에는 화면 전체를 뼈대 하나로 덮어서, 부분부분 나타나지 않는다.
+const booted = ref(false);
 
 const teamIds = ref<number[]>([]);
 const analysis = shallowRef<Analysis | null>(null);
@@ -33,6 +35,9 @@ const defenseSort = ref<DefenseSort>("weak");
 // 버튼은 바로 바뀌지만 줄은 새 결과가 도착해야 움직이므로, 줄을 그릴 때는 이쪽을 쓴다.
 const analysisSort = ref<DefenseSort>("weak");
 const shownSort = ref<DefenseSort>("weak");
+watch([ready, teamIds, shownAnalysis, analyzeError], () => {
+  if (!booted.value && ready.value && (!teamIds.value.length || shownAnalysis.value || analyzeError.value)) booted.value = true;
+});
 const history = createTeamHistory(teamIds);
 
 // 기준 엔트리: 처음 6마리를 채운 엔트리를 기억해 두고, 포켓몬을 바꿔 보면서 그 기준과 비교한다. 사용자가 원할 때만 덮어쓴다.
@@ -195,7 +200,7 @@ function clear() {
 export function useTeam() {
   return {
     // 상태
-    pokedex, chains, loadError, ready, byId, formsBySpecies,
+    pokedex, chains, loadError, ready, booted, byId, formsBySpecies,
     teamIds, team, full, analysis, shownAnalysis, shownTeamIds, analyzing, analyzeError, stats,
     shown, shownChain, previous, changedId, defenseSort, shownSort, sortLoading,
     gate, pending, taken, landed,

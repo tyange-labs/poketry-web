@@ -11,7 +11,11 @@ defineProps<{ variant: "home" | "fix" }>();
       <section>
         <div class="mb-1.5 flex items-baseline justify-between px-4"><i class="skeleton h-3.5 w-16 rounded-full" /><i class="skeleton h-3.5 w-8 rounded-full" /></div>
         <div class="grid grid-cols-3 gap-2">
-          <i v-for="n in 6" :key="n" class="skeleton h-[105px] rounded-xl" />
+          <div v-for="n in 6" :key="n" class="h-[105px] rounded-xl bg-white p-2.5 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">
+            <i class="skeleton block size-11 rounded-full" />
+            <i class="skeleton mt-2 block h-4 w-20 rounded-full" />
+            <i class="skeleton mt-1.5 block h-3 w-12 rounded-full" />
+          </div>
         </div>
       </section>
       <div class="flex gap-2"><i class="skeleton h-11 flex-1 rounded-xl" /><i class="skeleton h-11 flex-1 rounded-xl" /></div>

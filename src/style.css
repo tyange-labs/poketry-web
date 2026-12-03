@@ -72,7 +72,7 @@ summary {
 
 /* 로딩 뼈대: 옅은 띠가 왼쪽에서 오른쪽으로 흐른다(shimmer). 움직임 줄이기에서는 가만히 둔다. */
 .skeleton {
-  background: linear-gradient(90deg, rgb(228 228 231) 25%, rgb(244 244 245) 50%, rgb(228 228 231) 75%);
+  background: linear-gradient(90deg, rgb(226 226 230) 25%, rgb(238 238 241) 50%, rgb(226 226 230) 75%);
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }

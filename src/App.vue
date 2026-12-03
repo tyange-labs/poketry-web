@@ -10,7 +10,7 @@ import EvolutionDialog from "./components/EvolutionDialog.vue";
 import FlightLayer from "./components/FlightLayer.vue";
 import { CROSSFADE, SPRING } from "./motion";
 
-const { teamIds, team, ready, loadError, canUndo, canRedo, undo, redo, clear, init, add, shown, shownChain, formsBySpecies, full } = useTeam();
+const { teamIds, team, ready, booted, loadError, canUndo, canRedo, undo, redo, clear, init, add, shown, shownChain, formsBySpecies, full } = useTeam();
 const route = useRoute();
 const router = useRouter();
 
@@ -92,7 +92,7 @@ watch(
     </p>
     <!-- 뼈대와 화면이 겹쳐서 교차 페이드한다(popLayout). 둘 다 안 보이는 순간이 없어서 깜빡이지 않는다. 안의 블록은 Reveal로 위에서부터 차례로 떠오른다. -->
     <AnimatePresence v-else as="div" class="relative" mode="popLayout" :initial="false">
-      <m.div v-if="!ready" key="skeleton" :exit="{ opacity: 0 }" :transition="CROSSFADE">
+      <m.div v-if="!booted" key="skeleton" :exit="{ opacity: 0 }" :transition="CROSSFADE">
         <PageSkeleton :variant="route.name === 'fix' ? 'fix' : 'home'" />
       </m.div>
       <m.div v-else key="view" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :transition="CROSSFADE">
