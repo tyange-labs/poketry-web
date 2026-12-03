@@ -27,8 +27,10 @@ const PAGE = 24;
 const limit = ref(PAGE);
 watch([query, type], () => (limit.value = PAGE));
 const visible = computed(() => results.value.slice(0, limit.value));
-// 버튼을 누르는 순간 입력칸이 포커스를 잃으면, 한글 조합 중이던 글자가 그때 확정되면서 목록이 다시 걸러져
-// 누르던 줄이 바뀐다(그래서 첫 클릭이 헛돈다). 버튼은 포커스를 가져가지 않게 한다.
+// 첫 탭이 헛도는 원인(재현함): `v-model`은 한글 같은 조합 입력 중에는 값을 반영하지 않고, 확정되는 순간(버튼을 누르며 포커스가 옮겨 갈 때)
+// 한꺼번에 반영한다. 그러면 손가락이 닿은 순간 목록이 다시 걸러져 누르던 줄이 바뀌고 클릭이 사라진다.
+// 그래서 입력칸은 `input` 이벤트로 조합 중에도 바로 반영한다(타이핑하는 대로 목록이 걸러진다). 목록이 누르기 전에 이미 안정돼 있다.
+// 더해서 버튼은 포커스를 가져가지 않게 한다(데스크톱 마우스).
 const keepFocus = (e: Event) => e.preventDefault();
 // 포켓몬을 넣으면 검색어를 비워서 다음 포켓몬을 바로 찾을 수 있게 한다(타입 거르기는 그대로 둔다).
 function pick(id: number) {
@@ -44,7 +46,8 @@ const full = computed(() => !props.replacing && props.teamIds.length >= MAX_TEAM
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
       <input
         ref="input"
-        v-model="query"
+        :value="query"
+        @input="query = ($event.target as HTMLInputElement).value"
         type="search"
         placeholder="이름 또는 도감 번호"
         aria-label="포켓몬 검색"
