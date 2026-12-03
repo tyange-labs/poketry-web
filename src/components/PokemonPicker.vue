@@ -36,7 +36,7 @@ const full = computed(() => !props.replacing && props.teamIds.length >= MAX_TEAM
 
 <template>
   <section>
-    <p v-if="replacing" class="mb-2 flex items-center justify-between rounded-xl bg-white px-4 py-2 text-[15px] ring-1 ring-(--accent) dark:bg-zinc-900">
+    <p v-if="replacing" class="mb-2 hidden items-center lg:flex justify-between rounded-xl bg-white px-4 py-2 text-[15px] ring-1 ring-(--accent) dark:bg-zinc-900">
       <span><b>{{ replacing.name }}</b>을(를) 바꿀 포켓몬을 고르세요</span>
       <button type="button" class="min-h-9 pl-3 text-(--accent)" @click="emit('cancel')">취소</button>
     </p>
@@ -81,7 +81,7 @@ const full = computed(() => !props.replacing && props.teamIds.length >= MAX_TEAM
     </div>
 
     <p class="mt-3 mb-1.5 flex justify-between px-4 text-[13px] font-medium text-zinc-500">
-      <span>{{ full ? "팀이 가득 찼어요. 빼고 고르세요" : "전체" }}</span><span class="inline-flex tabular-nums"><AnimatedNumber :value="results.length" />마리</span>
+      <span>전체</span><span class="inline-flex tabular-nums"><AnimatedNumber :value="results.length" />마리</span>
     </p>
     <ul class="divide-y divide-zinc-100 rounded-xl bg-white ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900 dark:ring-zinc-800">
       <li v-for="p in visible" :key="p.id" class="flex min-h-12 items-center gap-1 pl-4">
