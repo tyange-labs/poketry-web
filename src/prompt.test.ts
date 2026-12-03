@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Analysis, Pokemon, PokemonMoves } from "./api";
+import type { Analysis, Pokemon } from "./api";
 import { buildPrompt } from "./prompt";
 
 const mon = (id: number, name: string, types: string[]): Pokemon => ({ id, species_id: id, name, types, capture_rate: 45 });
@@ -34,14 +34,19 @@ describe("프롬프트 복사", () => {
     expect(text).toContain("## 질문");
   });
 
-  it("배울 수 있는 기술 타입을 팀원별로 넣는다", () => {
-    const moves = new Map<number, PokemonMoves>([
-      [6, { pokemon_id: 6, groups: [{ type: "불꽃", own: true, damaging: 12, moves: [] }, { type: "땅", own: false, damaging: 5, moves: [] }, { type: "노말", own: false, damaging: 0, moves: [] }] }],
-    ]);
-    const text = buildPrompt(analysis([zard, venu], 12, ["바위"]), null, moves);
-    expect(text).toContain("리자몽: 불꽃(자속) 12, 땅 5");
-    expect(text).not.toContain("노말");
-    expect(buildPrompt(analysis([zard], 12, ["바위"]))).not.toContain("배울 수 있는 기술");
+  it("엔트리 타입별 공격 상성(효과적·무효)을 넣고 기술 목록은 넣지 않는다", () => {
+    const withOffense = {
+      ...analysis([zard, venu], 12, ["바위"]),
+      type_offense: [
+        { attack_type: "불꽃", member_ids: [6], effective: ["풀", "얼음", "벌레", "강철"], immune: [] },
+        { attack_type: "땅", member_ids: [445], effective: ["불꽃", "전기"], immune: ["비행"] },
+      ],
+    };
+    const text = buildPrompt(withOffense);
+    expect(text).toContain("- 불꽃 (리자몽): 효과적 풀·얼음·벌레·강철 / 무효 없음");
+    expect(text).toContain("- 땅 (한카리아스): 효과적 불꽃·전기 / 무효 비행");
+    expect(text).not.toContain("배울 수 있는 기술");
+    expect(buildPrompt(analysis([zard], 12, ["바위"]))).not.toContain("공격 상성 (");
   });
 
   it("약점이 없으면 없다고 쓴다", () => {

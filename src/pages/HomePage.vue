@@ -2,7 +2,7 @@
 import { History, Search } from "@lucide/vue";
 import { AnimatePresence, m, useDragControls } from "motion-v";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import { fetchMoves, type Pokemon } from "../api";
+import type { Pokemon } from "../api";
 import type { AddOrigin } from "../flight";
 import { buildPrompt } from "../prompt";
 import { useTeam } from "../useTeam";
@@ -29,16 +29,7 @@ const copied = ref(false);
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 async function copyPrompt() {
   if (!shownAnalysis.value) return;
-  // 배울 수 있는 기술은 팀원별로 한 번씩만 받아 온다(못 받아도 나머지 내용으로 복사한다).
-  const moves = new Map<number, Awaited<ReturnType<typeof fetchMoves>>>();
-  await Promise.all(
-    shownAnalysis.value.team.map((p) =>
-      fetchMoves(p.id)
-        .then((data) => void moves.set(p.id, data))
-        .catch(() => undefined),
-    ),
-  );
-  const text = buildPrompt(shownAnalysis.value, baselineIds.value && !atBaseline.value ? { team: baselineTeam.value, analysis: baselineAnalysis.value } : null, moves);
+  const text = buildPrompt(shownAnalysis.value, baselineIds.value && !atBaseline.value ? { team: baselineTeam.value, analysis: baselineAnalysis.value } : null);
   try {
     await navigator.clipboard.writeText(text);
   } catch {
