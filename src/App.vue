@@ -412,17 +412,7 @@ function undo() {
         :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
         @click="replacing = null; sheetOpen = true"
       >
-        <AnimatePresence mode="popLayout" :initial="false">
-          <m.span
-            :key="full ? 'full' : 'add'"
-            class="block"
-            :initial="{ y: 16, opacity: 0 }"
-            :animate="{ y: 0, opacity: 1 }"
-            :exit="{ y: -16, opacity: 0 }"
-            :transition="{ type: 'spring', stiffness: 500, damping: 32 }"
-            >{{ full ? "엔트리가 가득 찼어요" : "포켓몬 추가" }}</m.span
-          >
-        </AnimatePresence>
+        포켓몬 추가
       </m.button>
     </div>
 
