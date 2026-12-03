@@ -213,11 +213,14 @@ export async function fetchEvolutions(): Promise<EvolutionNode[]> {
   return (await request<{ chains: EvolutionNode[] }>("/poketry/evolutions")).chains;
 }
 
-export function analyze(ids: number[], signal?: AbortSignal): Promise<Analysis> {
+/** 타입별 방어 줄의 순서. 서버가 정렬해서 준다(`weak`: 위험·약점 많은 순, `strong`: 잘 받아 주는 순). 보내지 않으면 타입 순서. */
+export type DefenseSort = "weak" | "strong";
+
+export function analyze(ids: number[], signal?: AbortSignal, sort?: DefenseSort): Promise<Analysis> {
   return request<Analysis>("/poketry/analyze", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ids, limit: 50 }),
+    body: JSON.stringify({ ids, limit: 50, ...(sort ? { sort } : {}) }),
     signal,
   });
 }

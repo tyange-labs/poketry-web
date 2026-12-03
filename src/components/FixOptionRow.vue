@@ -2,11 +2,11 @@
 import { m } from "motion-v";
 import { ref, watch } from "vue";
 import type { Pokemon, WeakFixOption } from "../api";
-import { stickyClose, toggleAndFollow } from "../follow";
 import { POP, stagger } from "../motion";
 import { multiplierLabel } from "../score";
 import Fold from "./Fold.vue";
 import PickPill from "./PickPill.vue";
+import ScrollTopButton from "./ScrollTopButton.vue";
 import ShieldIcon from "./ShieldIcon.vue";
 import TypeBadge from "./TypeBadge.vue";
 
@@ -64,16 +64,18 @@ watch(() => props.option, () => (open.value = false));
         </m.li>
       </ul>
     </Fold>
-    <m.button
-      v-if="lines.length > FIRST_POKEMON"
-      type="button"
-      class="mt-1 min-h-11 rounded-full px-3 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-      :class="open ? stickyClose : ''"
-      :while-tap="{ scale: 0.94 }"
-      :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
-      @click="toggleAndFollow($event, open, () => (open = !open))"
-    >
-      {{ open ? "접기 ▲" : `외 ${lines.length - FIRST_POKEMON}개` }}
-    </m.button>
+    <template v-if="lines.length > FIRST_POKEMON">
+      <ScrollTopButton v-if="open" />
+      <m.button
+        v-else
+        type="button"
+        class="mt-1 min-h-11 rounded-full px-3 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+        :while-tap="{ scale: 0.94 }"
+        :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+        @click="open = true"
+      >
+        외 {{ lines.length - FIRST_POKEMON }}개
+      </m.button>
+    </template>
   </div>
 </template>

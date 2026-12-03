@@ -29,3 +29,14 @@ export function replaceMember(team: number[], out: number, incoming: number): nu
   if (team.includes(incoming)) return team;
   return team.map((id) => (id === out ? incoming : id));
 }
+
+type QueryValue = string | number | null | undefined;
+type Query = Record<string, QueryValue | QueryValue[]>;
+
+/** 주소 쿼리에서 `ids`만 엔트리에 맞게 바꾼다(다른 쿼리는 그대로). */
+export function teamQuery(query: Query, ids: number[]): Query {
+  const next: Query = { ...query };
+  if (ids.length) next.ids = ids.join(",");
+  else delete next.ids;
+  return next;
+}

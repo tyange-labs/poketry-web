@@ -1,262 +1,30 @@
 <script setup lang="ts">
-import { AnimatePresence, LazyMotion, m, MotionConfig, useDragControls } from "motion-v";
-import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
-import { analyze, fetchEvolutions, fetchMoves, fetchPokedex, type Analysis, type EvolutionNode, type Pokemon } from "./api";
-import { createAddChoreography } from "./addSequence";
-import { chainOf } from "./evolution";
-import { type AddOrigin, playFlight } from "./flight";
-import type { EntryStats } from "./score";
-import { loadBaseline, loadTeam, sameTeam, saveBaseline, saveTeam } from "./baseline";
-import { buildPrompt } from "./prompt";
-import { addMember, MAX_TEAM, parseTeam, replaceMember, teamSearch } from "./team";
-import BaselineBar from "./components/BaselineBar.vue";
-import FlightLayer from "./components/FlightLayer.vue";
+import { Redo2, Undo2 } from "@lucide/vue";
+import { AnimatePresence, LazyMotion, m, MotionConfig } from "motion-v";
+import { onMounted, watch } from "vue";
+import { RouterView, useRoute, useRouter } from "vue-router";
+import { teamQuery } from "./team";
+import { useTeam } from "./useTeam";
 import EvolutionDialog from "./components/EvolutionDialog.vue";
-import MoveBrowser from "./components/MoveBrowser.vue";
-import PokemonPicker from "./components/PokemonPicker.vue";
-import DefenseTable from "./components/DefenseTable.vue";
-import WeakFixList from "./components/WeakFixList.vue";
-import SlotPlanView from "./components/SlotPlanView.vue";
-import TeamGrid from "./components/TeamGrid.vue";
+import FlightLayer from "./components/FlightLayer.vue";
 
-const pokedex = shallowRef<Pokemon[]>([]);
-const chains = shallowRef<EvolutionNode[]>([]);
-const loadError = ref<string | null>(null);
-const ready = ref(false);
+const { teamIds, team, ready, loadError, canUndo, canRedo, undo, redo, clear, init, add, shown, shownChain, formsBySpecies, full } = useTeam();
+const route = useRoute();
+const router = useRouter();
 
-const teamIds = ref<number[]>([]);
-const analysis = shallowRef<Analysis | null>(null);
-// 화면에 보이는 분석 결과. 알약으로 넣는 연출이 도는 동안에는 바꾸지 않고, 끝난 뒤에 한 번에 반영해서 목록이 그때 재배치된다.
-const shownAnalysis = shallowRef<Analysis | null>(null);
-const choreo = createAddChoreography({ settleMs: 100 });
-const { gate, pending, taken, landed } = choreo;
-const analyzing = ref(false);
-const analyzeError = ref<string | null>(null);
-const shown = ref<Pokemon | null>(null);
-const undoStack = ref<number[][]>([]);
-const previous = shallowRef<EntryStats | null>(null);
-const changedId = ref<number | null>(null);
-
-// 기준 엔트리: 처음 6마리를 채운 엔트리를 기억해 두고, 포켓몬을 바꿔 보면서 그 기준과 비교한다. 사용자가 원할 때만 덮어쓴다.
-const baselineIds = ref<number[] | null>(null);
-const baselineAnalysis = shallowRef<Analysis | null>(null);
-const baselineTeam = computed(() => (baselineIds.value ?? []).map((id) => byId.value.get(id)).filter((p): p is Pokemon => !!p));
-const atBaseline = computed(() => !!baselineIds.value && sameTeam(baselineIds.value, shownTeamIds.value));
-function setBaseline(ids: number[]) {
-  baselineIds.value = [...ids];
-  saveBaseline(ids);
-}
-watch(baselineIds, async (ids) => {
-  baselineAnalysis.value = null;
-  if (!ids) return;
-  try {
-    const result = await analyze(ids);
-    if (baselineIds.value === ids) baselineAnalysis.value = result;
-  } catch {
-    /* 비교를 못 보여 줄 뿐 나머지 화면은 그대로 쓸 수 있다 */
-  }
-});
-
-const copied = ref(false);
-let copiedTimer: ReturnType<typeof setTimeout> | undefined;
-async function copyPrompt() {
-  if (!shownAnalysis.value) return;
-  // 배울 수 있는 기술은 팀원별로 한 번씩만 받아 온다(못 받아도 나머지 내용으로 복사한다).
-  const moves = new Map<number, Awaited<ReturnType<typeof fetchMoves>>>();
-  await Promise.all(
-    shownAnalysis.value.team.map((p) =>
-      fetchMoves(p.id)
-        .then((data) => void moves.set(p.id, data))
-        .catch(() => undefined),
-    ),
-  );
-  const text = buildPrompt(shownAnalysis.value, baselineIds.value && !atBaseline.value ? { team: baselineTeam.value, analysis: baselineAnalysis.value } : null, moves);
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    // 클립보드 권한이 없을 때(http 등)는 임시 입력칸으로 복사한다
-    const box = document.createElement("textarea");
-    box.value = text;
-    box.style.position = "fixed";
-    box.style.opacity = "0";
-    document.body.append(box);
-    box.select();
-    document.execCommand("copy");
-    box.remove();
-  }
-  copied.value = true;
-  clearTimeout(copiedTimer);
-  copiedTimer = setTimeout(() => (copied.value = false), 1800);
-}
-
-// 좁은 화면: 포켓몬 고르기는 아래에서 올라오는 시트, 점수는 한 화면 더. 넓은 화면에서는 세 열로 나란히.
 const loadMotionFeatures = () => import("./motionFeatures").then((mod) => mod.domMax);
-const sheetOpen = ref(false);
-// 엔트리의 포켓몬을 눌러 바꾸는 중이면 그 포켓몬. 고르면 그 자리에서 교체된다.
-const replacing = ref<Pokemon | null>(null);
-watch(sheetOpen, (o) => {
-  if (!o) replacing.value = null;
-});
-// 넓은 화면(키보드)에서는 열리자마자 검색창에 커서를 둔다. 폰에서는 키보드가 갑자기 뜨지 않게 두지 않는다.
-function openPicker() {
-  replacing.value = null;
-  sheetOpen.value = true;
-  if (desktop.value) setTimeout(() => document.querySelector<HTMLInputElement>('input[aria-label="포켓몬 검색"]')?.focus(), 60);
-}
-function startReplace(p: Pokemon) {
-  replacing.value = p;
-  sheetOpen.value = true;
-}
-function pickFromSheet(id: number, origin?: AddOrigin) {
-  const target = replacing.value;
-  if (target) {
-    replacing.value = null;
-    sheetOpen.value = false;
-    swap(target.id, id);
-    return;
-  }
-  add(id, origin);
-}
-const query = typeof matchMedia === "function" ? matchMedia("(min-width: 1024px)") : null;
-const desktop = ref(!!query?.matches);
-const syncDesktop = () => (desktop.value = !!query?.matches);
-const sheetDrag = useDragControls();
-// 시트를 아래로 충분히 끌었거나 빠르게 쓸어내리면 닫는다. 아니면 제자리로 돌아온다.
-function onSheetDragEnd(_: unknown, info: { offset: { y: number }; velocity: { y: number } }) {
-  if (info.offset.y > 140 || info.velocity.y > 500) sheetOpen.value = false;
-}
 
-const byId = computed(() => new Map(pokedex.value.map((p) => [p.id, p])));
-const formsBySpecies = computed(() => {
-  const map = new Map<number, Pokemon[]>();
-  for (const p of pokedex.value) map.set(p.species_id, [...(map.get(p.species_id) ?? []), p]);
-  return map;
-});
-const team = computed(() => teamIds.value.map((id) => byId.value.get(id)).filter((p): p is Pokemon => !!p));
-const full = computed(() => teamIds.value.length >= MAX_TEAM);
-const shownChain = computed(() => (shown.value ? chainOf(chains.value, shown.value.species_id) : undefined));
-const stats = computed<EntryStats | null>(() =>
-  shownAnalysis.value && teamIds.value.length ? { weakSpots: shownAnalysis.value.weak_spots } : null,
+onMounted(() => void init(location.search));
+
+// 엔트리가 바뀌면 주소의 `?ids=`도 같이 바꾼다. 어느 화면에 있든 같은 주소 규칙이고, 뒤로가기 기록은 늘리지 않는다.
+watch(teamIds, (ids) => void router.replace({ query: teamQuery(route.query, ids) }));
+// 뒤로가기·앞으로가기로 예전 기록에 돌아오면 주소의 ids가 지금 엔트리와 다를 수 있다. 엔트리는 그대로 두고 주소를 맞춘다.
+watch(
+  () => route.query.ids,
+  (q) => {
+    if (ready.value && (q ?? "") !== teamIds.value.join(",")) void router.replace({ query: teamQuery(route.query, teamIds.value) });
+  },
 );
-const shownTeamIds = computed(() => shownAnalysis.value?.team.map((p) => p.id) ?? teamIds.value);
-const overlayOpen = sheetOpen;
-
-function onKey(e: KeyboardEvent) {
-  if (e.key !== "Escape" || shown.value) return;
-  sheetOpen.value = false;
-}
-
-onMounted(async () => {
-  query?.addEventListener("change", syncDesktop);
-  window.addEventListener("keydown", onKey);
-  try {
-    const [dex, evo] = await Promise.all([fetchPokedex(), fetchEvolutions()]);
-    pokedex.value = dex;
-    chains.value = evo;
-    const known = (id: number) => byId.value.has(id);
-    const fromUrl = parseTeam(location.search, known);
-    teamIds.value = fromUrl.length ? fromUrl : (loadTeam(known) ?? []);
-    baselineIds.value = loadBaseline((id) => byId.value.has(id));
-    if (!baselineIds.value && teamIds.value.length === MAX_TEAM) setBaseline(teamIds.value);
-    ready.value = true;
-  } catch (e) {
-    loadError.value = e instanceof Error ? e.message : String(e);
-  }
-});
-onUnmounted(() => {
-  query?.removeEventListener("change", syncDesktop);
-  window.removeEventListener("keydown", onKey);
-});
-
-// 시트·점수 화면이 열려 있으면 뒤 화면이 같이 스크롤되지 않게 한다.
-watch(overlayOpen, (open) => (document.body.style.overflow = open ? "hidden" : ""));
-
-let controller: AbortController | null = null;
-watch(teamIds, async (ids) => {
-  if (ready.value) saveTeam(ids);
-  if (!baselineIds.value && ids.length === MAX_TEAM) setBaseline(ids);
-  history.replaceState(null, "", `${location.pathname}${teamSearch(location.search, ids)}${location.hash}`);
-  controller?.abort();
-  analyzeError.value = null;
-  if (!ids.length) {
-    analysis.value = null;
-    analyzing.value = false;
-    return;
-  }
-  const mine = (controller = new AbortController());
-  analyzing.value = true;
-  try {
-    analysis.value = await analyze(ids, mine.signal);
-  } catch (e) {
-    if (mine.signal.aborted) return;
-    analyzeError.value = e instanceof Error ? e.message : String(e);
-  } finally {
-    if (controller === mine) analyzing.value = false;
-  }
-});
-
-function change(next: number[], changed: number | null) {
-  if (next.join() === teamIds.value.join()) return;
-  undoStack.value = [...undoStack.value.slice(-19), teamIds.value];
-  previous.value = stats.value;
-  changedId.value = changed;
-  teamIds.value = next;
-}
-watch([analysis, gate, analyzing], () => {
-  if (gate.value > 0 || analyzing.value) return;
-  shownAnalysis.value = analysis.value;
-  taken.clear();
-});
-
-// 엔트리가 바뀌면 바뀐 엔트리 칸이 화면에 보이게 한다. 이미 보이면 가만히 둔다.
-// 순간 이동 대신 부드럽게 스크롤한다(이미지가 날아가는 도착점도 따라 움직인다).
-function focusEntry() {
-  const el = document.querySelector<HTMLElement>('[aria-label="내 엔트리"]');
-  if (!el) return;
-  const r = el.getBoundingClientRect();
-  if (r.top >= 56 && r.bottom <= window.innerHeight * 0.7) return;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 72), behavior: reduced ? "auto" : "smooth" });
-}
-
-function add(id: number, origin?: AddOrigin) {
-  focusEntry();
-  if (!origin || teamIds.value.includes(id) || full.value) {
-    change(addMember(teamIds.value, id), id);
-    return;
-  }
-  // 알약에서 넣을 때: 팀과 분석 요청은 바로 반영하고, 화면은 순서대로 보여 준다
-  const slot = teamIds.value.length;
-  void choreo.run(id, {
-    apply: async () => {
-      change(addMember(teamIds.value, id), null);
-      await nextTick();
-    },
-    fly: () => playFlight(origin, () => document.querySelector(`[data-team-slot="${slot}"]`)?.getBoundingClientRect() ?? null),
-    land: () => (changedId.value = id),
-  });
-}
-function remove(id: number) {
-  change(
-    teamIds.value.filter((x) => x !== id),
-    null,
-  );
-}
-function swap(out: number, incoming: number) {
-  focusEntry();
-  change(replaceMember(teamIds.value, out, incoming), incoming);
-}
-function clear() {
-  change([], null);
-}
-function undo() {
-  const last = undoStack.value.at(-1);
-  if (!last) return;
-  undoStack.value = undoStack.value.slice(0, -1);
-  previous.value = stats.value;
-  changedId.value = null;
-  teamIds.value = last;
-}
 </script>
 
 <template>
@@ -265,13 +33,15 @@ function undo() {
   <div class="mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-40">
     <header class="mb-2 flex items-center justify-between">
       <h1 class="px-1 pt-1 text-[2.125rem] leading-tight font-bold tracking-tight">poketry</h1>
-      <div class="flex">
+      <div class="flex items-center">
         <AnimatePresence mode="popLayout" :initial="false">
           <m.button
-            v-if="undoStack.length"
+            v-if="canUndo"
             key="undo"
             type="button"
-            class="min-h-11 px-3 text-[17px] whitespace-nowrap text-(--accent)"
+            class="flex min-h-11 min-w-11 items-center justify-center text-(--accent)"
+            aria-label="되돌리기"
+            title="되돌리기"
             :initial="{ opacity: 0, x: 12 }"
             :animate="{ opacity: 1, x: 0 }"
             :exit="{ opacity: 0, x: 12 }"
@@ -279,7 +49,23 @@ function undo() {
             :transition="{ type: 'spring', stiffness: 480, damping: 32 }"
             @click="undo"
           >
-            되돌리기
+            <Undo2 :size="22" :stroke-width="1.75" aria-hidden="true" />
+          </m.button>
+          <m.button
+            v-if="canRedo"
+            key="redo"
+            type="button"
+            class="flex min-h-11 min-w-11 items-center justify-center text-(--accent)"
+            aria-label="다시 실행"
+            title="다시 실행"
+            :initial="{ opacity: 0, x: 12 }"
+            :animate="{ opacity: 1, x: 0 }"
+            :exit="{ opacity: 0, x: 12 }"
+            :while-tap="{ scale: 0.92 }"
+            :transition="{ type: 'spring', stiffness: 480, damping: 32 }"
+            @click="redo"
+          >
+            <Redo2 :size="22" :stroke-width="1.75" aria-hidden="true" />
           </m.button>
           <m.button
             v-if="team.length"
@@ -303,122 +89,12 @@ function undo() {
       도감을 불러오지 못했어요: {{ loadError }}
     </p>
     <p v-else-if="!ready" class="px-1 text-sm text-zinc-500">도감을 불러오는 중…</p>
-
-    <main v-else class="mt-4">
-      <!-- 결과: 엔트리 → 위험 타입 → 타입별 방어 → 채우려면 -->
-      <div class="space-y-7">
-        <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @select="startReplace" @add="openPicker" />
-
-        <BaselineBar
-          v-if="baselineIds && baselineTeam.length"
-          :same="atBaseline"
-          @restore="change([...(baselineIds ?? [])], null)"
-          @overwrite="setBaseline(shownTeamIds)"
-        />
-
-        <p v-if="analyzeError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
-          분석하지 못했어요: {{ analyzeError }}
-        </p>
-        <p v-if="!teamIds.length" class="px-1 text-[15px] leading-relaxed text-zinc-500">
-          포켓몬을 추가하면 위험한 타입과 추천이 나와요.
-        </p>
-        <div v-else-if="shownAnalysis && stats" class="space-y-7 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
-          <DefenseTable :weaknesses="shownAnalysis.weaknesses" :weak-spots="shownAnalysis.weak_spots" :team="shownAnalysis.team" />
-          <SlotPlanView v-if="shownAnalysis.plan" :plan="shownAnalysis.plan" :chains="chains" :team-ids="shownTeamIds" :taken="taken" @pick="add" />
-          <WeakFixList
-            v-else-if="shownAnalysis.weak_fixes?.length"
-            :fixes="shownAnalysis.weak_fixes"
-            :team="shownAnalysis.team"
-            :chains="chains"
-            :team-ids="shownTeamIds"
-            @swap="swap"
-            @info="shown = $event"
-          />
-          <MoveBrowser :team="shownAnalysis.team" />
-          <m.button
-            type="button"
-            class="relative flex min-h-12 w-full items-center justify-center overflow-hidden rounded-xl bg-white px-4 text-[15px] font-medium whitespace-nowrap text-(--accent) ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800"
-            :aria-label="copied ? '프롬프트를 복사했어요' : '엔트리를 LLM 질문용 프롬프트로 복사'"
-            :while-tap="{ scale: 0.97 }"
-            :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
-            @click="copyPrompt"
-          >
-            <!-- 눌러서 복사되면 글이 위로 밀려 올라가며 바뀐다 -->
-            <AnimatePresence mode="popLayout" :initial="false">
-              <m.span
-                :key="copied ? 'done' : 'idle'"
-                :initial="{ y: 18, opacity: 0 }"
-                :animate="{ y: 0, opacity: 1 }"
-                :exit="{ y: -18, opacity: 0 }"
-                :transition="{ type: 'spring', stiffness: 500, damping: 32 }"
-                >{{ copied ? "복사했어요 ✓" : "LLM에게 물어볼 프롬프트 복사" }}</m.span
-              >
-            </AnimatePresence>
-          </m.button>
-        </div>
-      </div>
-
-      <!-- 포켓몬 고르기: 좁은 화면에서는 시트, 넓은 화면에서는 가운데 열 -->
-      <AnimatePresence>
-        <m.div
-          v-if="sheetOpen"
-          key="dim"
-          class="fixed inset-0 z-20 bg-black/40"
-          :initial="{ opacity: 0 }"
-          :animate="{ opacity: 1 }"
-          :exit="{ opacity: 0 }"
-          :transition="{ duration: 0.25 }"
-          @click="sheetOpen = false"
-        />
-      </AnimatePresence>
-      <m.aside
-        class="fixed inset-x-0 top-24 bottom-0 z-30 mx-auto flex max-w-lg flex-col rounded-t-2xl bg-zinc-50 shadow-2xl dark:bg-zinc-950"
-        :initial="false"
-        :animate="{ y: sheetOpen ? 0 : '100%' }"
-        :transition="{ type: 'spring', stiffness: 380, damping: 42 }"
-        drag="y"
-        :drag-controls="sheetDrag"
-        :drag-listener="false"
-        :drag-constraints="{ top: 0, bottom: 0 }"
-        :drag-elastic="{ top: 0, bottom: 0.7 }"
-        :on-drag-end="onSheetDragEnd"
-        :inert="!sheetOpen"
-        aria-label="포켓몬 추가"
-      >
-        <div class="flex shrink-0 touch-none flex-col" @pointerdown="sheetDrag.start($event)">
-          <i class="mx-auto mt-1.5 h-1.25 w-9 rounded-full bg-zinc-300 dark:bg-zinc-700" />
-          <div class="flex min-h-11 items-center justify-between px-2">
-            <span class="w-16" />
-            <span class="font-semibold">{{ replacing ? "포켓몬 교체" : "포켓몬 추가" }}</span>
-            <button type="button" class="min-h-11 w-16 text-[17px] text-(--accent)" @pointerdown.stop @click="sheetOpen = false">닫기</button>
-          </div>
-        </div>
-        <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <PokemonPicker :all="pokedex" :team-ids="teamIds" :replacing="replacing" @pick="pickFromSheet" @info="shown = $event" />
-        </div>
-      </m.aside>
-    </main>
+    <RouterView v-else />
 
     <footer class="mt-auto pt-12 text-center text-xs leading-relaxed text-balance text-zinc-500">
       비공식 팬 도구예요. 포켓몬 이미지는 <a class="underline" href="https://github.com/PokeAPI/sprites">PokeAPI/sprites</a>에서 가져오며,
       Pokémon © Nintendo · Creatures · GAME FREAK.
     </footer>
-
-    <div
-      v-if="ready"
-      class="fixed inset-x-0 bottom-0 z-10 bg-zinc-50/85 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] ring-1 ring-zinc-200 backdrop-blur-xl dark:bg-zinc-950/85 dark:ring-zinc-800"
-    >
-      <m.button
-        type="button"
-        class="mx-auto block h-12.5 w-full max-w-[30rem] overflow-hidden rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white dark:text-zinc-950"
-        :while-tap="{ scale: 0.97, opacity: 0.85 }"
-        :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
-        @click="openPicker"
-      >
-        포켓몬 추가
-      </m.button>
-    </div>
-
 
     <EvolutionDialog
       v-if="shown"

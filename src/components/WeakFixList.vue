@@ -3,10 +3,10 @@ import { AnimatePresence, m } from "motion-v";
 import { reactive, watch } from "vue";
 import type { EvolutionNode, Pokemon, WeakFix, WeakFixOption } from "../api";
 import { evolutionLines } from "../evolution";
-import { stickyClose, toggleAndFollow } from "../follow";
 import { POP, stagger } from "../motion";
 import FixMemberBlock from "./FixMemberBlock.vue";
 import Fold from "./Fold.vue";
+import ScrollTopButton from "./ScrollTopButton.vue";
 import ShieldIcon from "./ShieldIcon.vue";
 import TypeBadge from "./TypeBadge.vue";
 
@@ -34,7 +34,6 @@ function linesOf(o: WeakFixOption): Pokemon[][] {
   linesCache.set(o, { ver, lines });
   return lines;
 }
-const flip = (type: string) => (openFix.has(type) ? openFix.delete(type) : openFix.add(type));
 </script>
 
 <template>
@@ -79,17 +78,19 @@ const flip = (type: string) => (openFix.has(type) ? openFix.delete(type) : openF
             </m.li>
           </ul>
         </Fold>
-        <m.button
-          v-if="fix.members.length > FIRST_MEMBERS"
-          type="button"
-          class="w-full rounded-xl py-2 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-          :class="openFix.has(fix.weak_type) ? stickyClose : ''"
-          :while-tap="{ scale: 0.97 }"
-          :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
-          @click="toggleAndFollow($event, openFix.has(fix.weak_type), () => flip(fix.weak_type))"
-        >
-          {{ openFix.has(fix.weak_type) ? "접기 ▲" : `다른 팀원 ${fix.members.length - FIRST_MEMBERS}명으로 바꾸는 방법 보기` }}
-        </m.button>
+        <template v-if="fix.members.length > FIRST_MEMBERS">
+          <ScrollTopButton v-if="openFix.has(fix.weak_type)" />
+          <m.button
+            v-else
+            type="button"
+            class="w-full rounded-xl py-2 text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            :while-tap="{ scale: 0.97 }"
+            :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+            @click="openFix.add(fix.weak_type)"
+          >
+            다른 팀원 {{ fix.members.length - FIRST_MEMBERS }}명으로 바꾸는 방법 보기
+          </m.button>
+        </template>
       </m.li>
     </AnimatePresence>
   </section>

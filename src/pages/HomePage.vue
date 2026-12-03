@@ -1,0 +1,218 @@
+<script setup lang="ts">
+import { AnimatePresence, m, useDragControls } from "motion-v";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { fetchMoves, type Pokemon } from "../api";
+import type { AddOrigin } from "../flight";
+import { buildPrompt } from "../prompt";
+import { useTeam } from "../useTeam";
+import BaselineBar from "../components/BaselineBar.vue";
+import DefenseTable from "../components/DefenseTable.vue";
+import MoveBrowser from "../components/MoveBrowser.vue";
+import PokemonPicker from "../components/PokemonPicker.vue";
+import SlotPlanView from "../components/SlotPlanView.vue";
+import TeamGrid from "../components/TeamGrid.vue";
+
+const {
+  pokedex, chains, ready, teamIds, team, analyzing, analyzeError, shownAnalysis, shownTeamIds, stats, shown, changedId, defenseSort, shownSort,
+  gate, pending, taken, landed, baselineIds, baselineAnalysis, baselineTeam, atBaseline,
+  change, add, remove, swap, setBaseline,
+} = useTeam();
+
+// 보완 추천 페이지가 있는 타입. 6마리일 때만 서버가 준다.
+const fixTypes = computed(() => (shownAnalysis.value?.weak_fixes ?? []).map((f) => f.weak_type));
+
+const copied = ref(false);
+let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+async function copyPrompt() {
+  if (!shownAnalysis.value) return;
+  // 배울 수 있는 기술은 팀원별로 한 번씩만 받아 온다(못 받아도 나머지 내용으로 복사한다).
+  const moves = new Map<number, Awaited<ReturnType<typeof fetchMoves>>>();
+  await Promise.all(
+    shownAnalysis.value.team.map((p) =>
+      fetchMoves(p.id)
+        .then((data) => void moves.set(p.id, data))
+        .catch(() => undefined),
+    ),
+  );
+  const text = buildPrompt(shownAnalysis.value, baselineIds.value && !atBaseline.value ? { team: baselineTeam.value, analysis: baselineAnalysis.value } : null, moves);
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // 클립보드 권한이 없을 때(http 등)는 임시 입력칸으로 복사한다
+    const box = document.createElement("textarea");
+    box.value = text;
+    box.style.position = "fixed";
+    box.style.opacity = "0";
+    document.body.append(box);
+    box.select();
+    document.execCommand("copy");
+    box.remove();
+  }
+  copied.value = true;
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => (copied.value = false), 1800);
+}
+
+// 좁은 화면: 포켓몬 고르기는 아래에서 올라오는 시트. 넓은 화면에서는 검색창에 바로 커서를 둔다.
+const sheetOpen = ref(false);
+// 엔트리의 포켓몬을 눌러 바꾸는 중이면 그 포켓몬. 고르면 그 자리에서 교체된다.
+const replacing = ref<Pokemon | null>(null);
+watch(sheetOpen, (o) => {
+  if (!o) replacing.value = null;
+});
+function openPicker() {
+  replacing.value = null;
+  sheetOpen.value = true;
+  if (desktop.value) setTimeout(() => document.querySelector<HTMLInputElement>('input[aria-label="포켓몬 검색"]')?.focus(), 60);
+}
+function startReplace(p: Pokemon) {
+  replacing.value = p;
+  sheetOpen.value = true;
+}
+function pickFromSheet(id: number, origin?: AddOrigin) {
+  const target = replacing.value;
+  if (target) {
+    replacing.value = null;
+    sheetOpen.value = false;
+    swap(target.id, id);
+    return;
+  }
+  add(id, origin);
+}
+const query = typeof matchMedia === "function" ? matchMedia("(min-width: 1024px)") : null;
+const desktop = ref(!!query?.matches);
+const syncDesktop = () => (desktop.value = !!query?.matches);
+const sheetDrag = useDragControls();
+// 시트를 아래로 충분히 끌었거나 빠르게 쓸어내리면 닫는다. 아니면 제자리로 돌아온다.
+function onSheetDragEnd(_: unknown, info: { offset: { y: number }; velocity: { y: number } }) {
+  if (info.offset.y > 140 || info.velocity.y > 500) sheetOpen.value = false;
+}
+
+function onKey(e: KeyboardEvent) {
+  if (e.key !== "Escape" || shown.value) return;
+  sheetOpen.value = false;
+}
+onMounted(() => {
+  query?.addEventListener("change", syncDesktop);
+  window.addEventListener("keydown", onKey);
+});
+onUnmounted(() => {
+  query?.removeEventListener("change", syncDesktop);
+  window.removeEventListener("keydown", onKey);
+  document.body.style.overflow = "";
+});
+// 시트가 열려 있으면 뒤 화면이 같이 스크롤되지 않게 한다.
+watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : ""));
+</script>
+
+<template>
+<div>
+  <main class="mt-4">
+    <!-- 결과: 엔트리 → 위험 타입 → 타입별 방어 → 채우려면 -->
+    <div class="space-y-7">
+      <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @select="startReplace" @add="openPicker" />
+
+      <BaselineBar
+        v-if="baselineIds && baselineTeam.length"
+        :same="atBaseline"
+        @restore="change([...(baselineIds ?? [])], null)"
+        @overwrite="setBaseline(shownTeamIds)"
+      />
+
+      <p v-if="analyzeError" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
+        분석하지 못했어요: {{ analyzeError }}
+      </p>
+      <p v-if="!teamIds.length" class="px-1 text-[15px] leading-relaxed text-zinc-500">
+        포켓몬을 추가하면 위험한 타입과 추천이 나와요.
+      </p>
+      <div v-else-if="shownAnalysis && stats" class="space-y-7 transition-opacity" :class="analyzing && gate === 0 ? 'opacity-50' : ''" :aria-busy="analyzing">
+        <DefenseTable
+        v-model:sort="defenseSort"
+        :shown-sort="shownSort"
+        :weaknesses="shownAnalysis.weaknesses"
+        :weak-spots="shownAnalysis.weak_spots"
+        :team="shownAnalysis.team"
+        :fix-types="fixTypes"
+      />
+        <SlotPlanView v-if="shownAnalysis.plan" :plan="shownAnalysis.plan" :chains="chains" :team-ids="shownTeamIds" :taken="taken" @pick="add" />
+        <MoveBrowser :team="shownAnalysis.team" />
+        <m.button
+          type="button"
+          class="relative flex min-h-12 w-full items-center justify-center overflow-hidden rounded-xl bg-white px-4 text-[15px] font-medium whitespace-nowrap text-(--accent) ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800"
+          :aria-label="copied ? '프롬프트를 복사했어요' : '엔트리를 LLM 질문용 프롬프트로 복사'"
+          :while-tap="{ scale: 0.97 }"
+          :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+          @click="copyPrompt"
+        >
+          <!-- 눌러서 복사되면 글이 위로 밀려 올라가며 바뀐다 -->
+          <AnimatePresence mode="popLayout" :initial="false">
+            <m.span
+              :key="copied ? 'done' : 'idle'"
+              :initial="{ y: 18, opacity: 0 }"
+              :animate="{ y: 0, opacity: 1 }"
+              :exit="{ y: -18, opacity: 0 }"
+              :transition="{ type: 'spring', stiffness: 500, damping: 32 }"
+              >{{ copied ? "복사했어요 ✓" : "LLM에게 물어볼 프롬프트 복사" }}</m.span
+            >
+          </AnimatePresence>
+        </m.button>
+      </div>
+    </div>
+
+    <!-- 포켓몬 고르기: 좁은 화면에서는 시트, 넓은 화면에서는 가운데 열 -->
+    <AnimatePresence>
+      <m.div
+        v-if="sheetOpen"
+        key="dim"
+        class="fixed inset-0 z-20 bg-black/40"
+        :initial="{ opacity: 0 }"
+        :animate="{ opacity: 1 }"
+        :exit="{ opacity: 0 }"
+        :transition="{ duration: 0.25 }"
+        @click="sheetOpen = false"
+      />
+    </AnimatePresence>
+    <m.aside
+      class="fixed inset-x-0 top-24 bottom-0 z-30 mx-auto flex max-w-lg flex-col rounded-t-2xl bg-zinc-50 shadow-2xl dark:bg-zinc-950"
+      :initial="false"
+      :animate="{ y: sheetOpen ? 0 : '100%' }"
+      :transition="{ type: 'spring', stiffness: 380, damping: 42 }"
+      drag="y"
+      :drag-controls="sheetDrag"
+      :drag-listener="false"
+      :drag-constraints="{ top: 0, bottom: 0 }"
+      :drag-elastic="{ top: 0, bottom: 0.7 }"
+      :on-drag-end="onSheetDragEnd"
+      :inert="!sheetOpen"
+      aria-label="포켓몬 추가"
+    >
+      <div class="flex shrink-0 touch-none flex-col" @pointerdown="sheetDrag.start($event)">
+        <i class="mx-auto mt-1.5 h-1.25 w-9 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+        <div class="flex min-h-11 items-center justify-between px-2">
+          <span class="w-16" />
+          <span class="font-semibold">{{ replacing ? "포켓몬 교체" : "포켓몬 추가" }}</span>
+          <button type="button" class="min-h-11 w-16 text-[17px] text-(--accent)" @pointerdown.stop @click="sheetOpen = false">닫기</button>
+        </div>
+      </div>
+      <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <PokemonPicker :all="pokedex" :team-ids="teamIds" :replacing="replacing" @pick="pickFromSheet" @info="shown = $event" />
+      </div>
+    </m.aside>
+  </main>
+  <div
+    v-if="ready"
+    class="fixed inset-x-0 bottom-0 z-10 bg-zinc-50/85 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] ring-1 ring-zinc-200 backdrop-blur-xl dark:bg-zinc-950/85 dark:ring-zinc-800"
+  >
+    <m.button
+      type="button"
+      class="mx-auto block h-12.5 w-full max-w-[30rem] overflow-hidden rounded-[14px] bg-(--accent) text-[17px] font-semibold text-white dark:text-zinc-950"
+      :while-tap="{ scale: 0.97, opacity: 0.85 }"
+      :transition="{ type: 'spring', stiffness: 600, damping: 30 }"
+      @click="openPicker"
+    >
+      포켓몬 추가
+    </m.button>
+  </div>
+
+</div>
+</template>

@@ -26,6 +26,9 @@ const PAGE = 24;
 const limit = ref(PAGE);
 watch([query, type], () => (limit.value = PAGE));
 const visible = computed(() => results.value.slice(0, limit.value));
+// 버튼을 누르는 순간 입력칸이 포커스를 잃으면, 한글 조합 중이던 글자가 그때 확정되면서 목록이 다시 걸러져
+// 누르던 줄이 바뀐다(그래서 첫 클릭이 헛돈다). 버튼은 포커스를 가져가지 않게 한다.
+const keepFocus = (e: Event) => e.preventDefault();
 // 포켓몬을 넣으면 검색어를 비워서 다음 포켓몬을 바로 찾을 수 있게 한다(타입 거르기는 그대로 둔다).
 function pick(id: number) {
   emit("pick", id);
@@ -85,7 +88,7 @@ const full = computed(() => !props.replacing && props.teamIds.length >= MAX_TEAM
           <span class="text-[17px] font-semibold break-all">{{ p.name }}</span>
           <span class="flex gap-x-2"><TypeBadge v-for="t in p.types" :key="t" :type="t" small /></span>
         </span>
-        <button type="button" class="min-h-11 px-2 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100" :aria-label="`${p.name} 진화 계통 보기`" @click="$emit('info', p)">
+        <button type="button" class="min-h-11 px-2 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100" :aria-label="`${p.name} 진화 계통 보기`" @mousedown="keepFocus" @click="$emit('info', p)">
           계통
         </button>
         <m.button
@@ -95,6 +98,7 @@ const full = computed(() => !props.replacing && props.teamIds.length >= MAX_TEAM
           :aria-label="replacing ? `${p.name}(으)로 교체` : `${p.name} 팀에 넣기`"
           :while-tap="full || teamIds.includes(p.id) ? undefined : { scale: 0.85 }"
           :transition="{ type: 'spring', stiffness: 600, damping: 24 }"
+          @mousedown="keepFocus"
           @click="pick(p.id)"
         >
           <AnimatePresence mode="popLayout" :initial="false">
