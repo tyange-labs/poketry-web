@@ -33,9 +33,11 @@ const visible = computed(() => results.value.slice(0, limit.value));
 // 더해서 버튼은 포커스를 가져가지 않게 한다(데스크톱 마우스).
 // 그래도 남는 경우(콘솔 로그로 확인): 조합 중에 버튼을 누르면 브라우저가 그 첫 누름을 조합 확정에 써 버려 pointerdown·mousedown·click이 오지 않고
 // pointerup만 온다. 그래서 버튼은 click이 아니라 pointerup으로 처리한다(마우스·터치). 키보드(Enter/Space)는 click이고 detail이 0이다.
+// 주의: 비활성(disabled) 버튼은 click만 막히고 pointerup은 그대로 온다. 그래서 비활성이면 직접 건너뛴다.
+const enabled = (e: Event) => !(e.currentTarget as HTMLButtonElement).disabled;
 const press = (run: () => void) => ({
-  onPointerup: (e: PointerEvent) => e.button === 0 && run(),
-  onClick: (e: MouseEvent) => e.detail === 0 && run(),
+  onPointerup: (e: PointerEvent) => e.button === 0 && enabled(e) && run(),
+  onClick: (e: MouseEvent) => e.detail === 0 && enabled(e) && run(),
 });
 const keepFocus = (e: Event) => e.preventDefault();
 // 포켓몬을 넣으면 검색어를 비워서 다음 포켓몬을 바로 찾을 수 있게 한다(타입 거르기는 그대로 둔다).
