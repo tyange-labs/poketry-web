@@ -1,7 +1,8 @@
 # poketry-web
 
 poketry(타입 상성 분석, tyange-cms-api 워크스페이스 멤버)의 GUI. Vite 8 + Vue 3.5 + TypeScript + Tailwind 4, bun.
-화면은 둘이다 — 메인(`/`, `pages/HomePage.vue`)과 약점 보완 추천(`/fix/:type`, `pages/FixPage.vue`, 메인의 타입별 방어 줄 `›`로 들어간다).
+화면은 넷이다 — 메인(`/`, `pages/HomePage.vue`), 약점 보완 추천(`/fix/:type`, `pages/FixPage.vue`, 메인의 타입별 방어 줄 `›`로 들어간다), 저장한 엔트리 목록(`/teams`, `SavedPage.vue`), 저장한 엔트리 비교(`/teams/compare?s=id,id`, `ComparePage.vue`).
+저장한 엔트리는 서버 없이 localStorage(`poketry.saved`, `savedTeams.ts`, 최대 10개)에만 둔다. 비교는 각 엔트리를 `analyze`로 따로 분석해서 `compare.ts`가 센다.
 `vue-router`(history 모드, nginx SPA 폴백 필요)를 쓰고, 팀은 어느 화면에서든 주소 `?ids=6,282,…`(PokeAPI pokemon id)에 둔다.
 엔트리·분석 결과·되돌리기/다시 실행은 화면 밖 `src/useTeam.ts` 한 곳에 있다(두 화면이 같이 쓴다). 되돌리기 기록은 VueUse `useManualRefHistory`(`teamHistory.ts`).
 아이콘은 `@lucide/vue`(쓰는 것만 import).
