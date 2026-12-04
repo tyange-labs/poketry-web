@@ -143,6 +143,15 @@ function change(next: number[], changed: number | null) {
   history.record();
 }
 
+/** 저장한 엔트리를 통째로 불러온다. 되돌리기 기록은 비운다(불러온 엔트리가 새 출발점이라 undo로 이전 엔트리로 돌아가지 않는다). */
+function load(ids: number[]) {
+  const next = ids.filter((id) => byId.value.has(id));
+  previous.value = null;
+  changedId.value = null;
+  teamIds.value = next;
+  history.rebase();
+}
+
 function undo() {
   if (!history.canUndo.value) return;
   previous.value = stats.value;
@@ -210,6 +219,6 @@ export function useTeam() {
     baselineIds, baselineAnalysis, baselineTeam, atBaseline,
     canUndo: history.canUndo, canRedo: history.canRedo,
     // 동작
-    init, change, add, remove, swap, clear, undo, redo, setBaseline, focusEntry,
+    init, change, load, add, remove, swap, clear, undo, redo, setBaseline, focusEntry,
   };
 }
