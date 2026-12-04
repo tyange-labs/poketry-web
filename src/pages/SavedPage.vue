@@ -12,7 +12,7 @@ import PokeSprite from "../components/PokeSprite.vue";
 import Reveal from "../components/Reveal.vue";
 
 const router = useRouter();
-const { byId, teamIds, change } = useTeam();
+const { byId, teamIds, load } = useTeam();
 const { saved, rename, remove } = useSavedTeams();
 
 const selected = ref<string[]>([]);
@@ -27,7 +27,7 @@ function toggle(id: string) {
   else if (selected.value.length < MAX_COMPARE) selected.value = [...selected.value, id];
 }
 function open(ids: number[]) {
-  change(monsOf(ids).map((p) => p!.id), null);
+  load(ids);
   void router.push(home.value);
 }
 function del(id: string) {

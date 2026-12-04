@@ -13,7 +13,7 @@ import TypeBadge from "../components/TypeBadge.vue";
 
 const route = useRoute();
 const router = useRouter();
-const { teamIds, change, byId } = useTeam();
+const { teamIds, load: loadTeam, byId } = useTeam();
 const { saved } = useSavedTeams();
 
 // 비교할 저장 항목: 주소의 `s=id,id,…` 순서대로. 지워졌거나 없는 항목은 뺀다.
@@ -64,7 +64,7 @@ const summaryRows = computed(() =>
 const rows = computed(() => (results.value ? typeRows(results.value) : []));
 const back = computed(() => ({ name: "saved", query: teamQuery({}, teamIds.value) }));
 function open(s: SavedTeam) {
-  change(s.ids, null);
+  loadTeam(s.ids);
   void router.push({ name: "home", query: teamQuery({}, s.ids) });
 }
 </script>
