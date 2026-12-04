@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Bookmark, Check, GitCompareArrows } from "@lucide/vue";
+import { ArrowLeft, Bookmark, Check, GitCompareArrows, Swords } from "@lucide/vue";
 import { m } from "motion-v";
 import { computed, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
@@ -38,6 +38,9 @@ function del(id: string) {
   confirmDelete.value = null;
   selected.value = selected.value.filter((x) => x !== id);
   remove(id);
+}
+function cheat(id: string) {
+  void router.push({ name: "cheat", query: { ...teamQuery({}, teamIds.value), s: id } });
 }
 function compare() {
   void router.push({ name: "compare", query: { ...teamQuery({}, teamIds.value), s: selected.value.join(",") } });
@@ -107,6 +110,9 @@ const commitName = (id: string, e: Event) => {
                 <span class="flex-1" />
                 <m.button type="button" class="min-h-10 rounded-lg px-3 text-[14px] font-medium transition-colors" :class="confirmDelete === s.id ? 'bg-red-600 text-white' : 'text-zinc-500'" :while-tap="{ scale: 0.95 }" :transition="SPRING.tap" @click="del(s.id)">
                   {{ confirmDelete === s.id ? "정말 삭제" : "삭제" }}
+                </m.button>
+                <m.button type="button" class="flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-[14px] font-medium text-zinc-500" :while-tap="{ scale: 0.95 }" :transition="SPRING.tap" :aria-label="`${s.name} 상성 치트시트`" @click="cheat(s.id)">
+                  <Swords :size="16" :stroke-width="1.9" aria-hidden="true" />치트시트
                 </m.button>
                 <m.button type="button" class="min-h-10 rounded-lg bg-zinc-100 px-4 text-[14px] font-medium text-(--accent) dark:bg-zinc-800" :while-tap="{ scale: 0.95 }" :transition="SPRING.tap" @click="open(s.ids)">불러오기</m.button>
               </div>
