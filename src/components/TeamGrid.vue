@@ -8,8 +8,8 @@ import TypeBadge from "./TypeBadge.vue";
 import { SPRING, stagger } from "../motion";
 
 // pending: 이미지가 날아오는 중이라 아직 빈자리로 보이는 칸. landed: 날아와서 채워지는 칸(튀어 오르며 나타난다).
-const props = defineProps<{ team: Pokemon[]; changedId: number | null; pending: Set<number>; landed: Set<number> }>();
-defineEmits<{ remove: [id: number]; select: [pokemon: Pokemon]; add: [] }>();
+const props = defineProps<{ team: Pokemon[]; changedId: number | null; pending: Set<number>; landed: Set<number>; saveLabel?: string; saveDisabled?: boolean }>();
+defineEmits<{ remove: [id: number]; select: [pokemon: Pokemon]; add: []; save: [] }>();
 const empty = computed(() => MAX_TEAM - props.team.length);
 // 화면이 처음 열릴 때만 카드가 왼쪽 위부터 차례로 떠오른다(뼈대가 사라진 뒤 한꺼번에 뿅 나타나지 않게). 이후에 들어오는 카드는 기존 연출을 쓴다.
 const first = ref(true);
@@ -22,6 +22,17 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
   <section aria-label="내 엔트리">
     <h2 class="mb-1 flex h-10 items-center justify-between px-4 text-[13px] font-medium text-zinc-500">
       <span>내 엔트리</span>
+      <span class="flex items-center gap-3">
+        <button
+          v-if="team.length && saveLabel"
+          type="button"
+          class="-my-2 min-h-10 px-1 text-[14px] font-medium transition-colors"
+          :class="saveDisabled ? 'text-zinc-400' : 'text-(--accent)'"
+          :disabled="saveDisabled"
+          @click="$emit('save')"
+        >
+          {{ saveLabel }}
+        </button>
       <span class="inline-flex tabular-nums">
         <!-- 마릿수가 바뀌면 숫자가 위아래로 굴러서 바뀐다 -->
         <AnimatePresence mode="popLayout" :initial="false">
@@ -35,6 +46,7 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
           >
         </AnimatePresence>
         <span>/{{ MAX_TEAM }}</span>
+      </span>
       </span>
     </h2>
     <!-- initial를 끄지 않는다: 켜 두어야 처음 열릴 때 카드의 initial(차례로 떠오름)이 적용된다. 그 뒤에 들어오는 카드는 first가 꺼져 있어 움직이지 않는다. -->

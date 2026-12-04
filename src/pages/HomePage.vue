@@ -5,6 +5,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import type { Pokemon } from "../api";
 import type { AddOrigin } from "../flight";
 import { buildPrompt } from "../prompt";
+import { useSavedTeams } from "../savedTeams";
 import { useTeam } from "../useTeam";
 import BaselineBar from "../components/BaselineBar.vue";
 import AnalysisSkeleton from "../components/AnalysisSkeleton.vue";
@@ -21,6 +22,20 @@ const {
   gate, pending, taken, landed, baselineIds, baselineAnalysis, baselineTeam, atBaseline,
   change, add, remove, swap, setBaseline,
 } = useTeam();
+
+const { save, same } = useSavedTeams();
+const savedHint = ref<"" | "full">("");
+let savedTimer: ReturnType<typeof setTimeout> | undefined;
+// 이미 저장한 구성이면 "저장됨"으로 잠그고, 가득 차서 못 넣었으면 잠깐 알려 준다.
+const saveLabel = computed(() => (same(teamIds.value) ? "저장됨 ✓" : savedHint.value === "full" ? "가득 찼어요" : "저장"));
+function saveTeam() {
+  const r = save(teamIds.value);
+  if (!r.ok && r.reason === "full") {
+    savedHint.value = "full";
+    clearTimeout(savedTimer);
+    savedTimer = setTimeout(() => (savedHint.value = ""), 2000);
+  }
+}
 
 // 보완 추천 페이지가 있는 타입. 6마리일 때만 서버가 준다.
 const fixTypes = computed(() => (shownAnalysis.value?.weak_fixes ?? []).map((f) => f.weak_type));
@@ -137,7 +152,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
         </Reveal>
       </section>
       <template v-else>
-        <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @select="startReplace" @add="openPicker" />
+        <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @select="startReplace" @add="openPicker" :save-label="saveLabel" :save-disabled="!!same(teamIds)" @save="saveTeam" />
 
         <Reveal v-if="baselineIds && baselineTeam.length" :index="1">
           <BaselineBar

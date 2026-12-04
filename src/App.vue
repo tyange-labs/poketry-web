@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import PageSkeleton from "./components/PageSkeleton.vue";
-import { Redo2, Undo2 } from "@lucide/vue";
+import { Bookmark, Redo2, Undo2 } from "@lucide/vue";
 import { AnimatePresence, LazyMotion, m, MotionConfig } from "motion-v";
 import { onMounted, watch } from "vue";
-import { RouterView, useRoute, useRouter } from "vue-router";
+import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
+import { useSavedTeams } from "./savedTeams";
 import { teamQuery } from "./team";
 import { useTeam } from "./useTeam";
 import EvolutionDialog from "./components/EvolutionDialog.vue";
@@ -11,6 +12,7 @@ import FlightLayer from "./components/FlightLayer.vue";
 import { CROSSFADE, SPRING } from "./motion";
 
 const { teamIds, team, ready, booted, loadError, canUndo, canRedo, undo, redo, clear, init, add, shown, shownChain, formsBySpecies, full } = useTeam();
+const { saved } = useSavedTeams();
 const route = useRoute();
 const router = useRouter();
 
@@ -36,6 +38,15 @@ watch(
     <header class="mb-2 flex items-center justify-between">
       <h1 class="px-1 pt-1 text-[2.125rem] leading-tight font-bold tracking-tight">poketry</h1>
       <div class="flex items-center">
+        <RouterLink
+          :to="{ name: 'saved', query: teamQuery({}, teamIds) }"
+          class="relative flex min-h-11 min-w-11 items-center justify-center text-(--accent)"
+          :aria-label="`저장한 엔트리 ${saved.length}개`"
+          title="저장한 엔트리"
+        >
+          <Bookmark :size="22" :stroke-width="1.75" aria-hidden="true" />
+          <span v-if="saved.length" class="absolute top-1.5 right-0.5 min-w-4 rounded-full bg-(--accent) px-1 text-center text-[10px] leading-4 font-semibold text-white tabular-nums dark:text-zinc-950">{{ saved.length }}</span>
+        </RouterLink>
         <AnimatePresence mode="popLayout" :initial="false">
           <m.button
             v-if="canUndo"
