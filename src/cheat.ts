@@ -15,23 +15,16 @@ export interface Pick {
 export interface CheatRow {
   /** 상대 포켓몬이 가진 타입 */
   type: string;
-  /** 내보내기 좋은 순서 */
-  picks: Pick[];
-  /** 내보내면 안 되는(약점인) 팀원 */
-  avoid: Pokemon[];
-  /** 받아 낼 팀원이 없어, 약점이 아닌 팀원을 "보통"으로 대신 보여 주는 줄 */
+  /** 방어: 이 타입을 맞아도 괜찮은(무효·반감) 팀원. 없으면 약점이 아닌 팀원을 "보통"으로 대신 둔다 */
+  defs: Pick[];
+  /** 공격: 이 타입을 효과적으로 치는 팀원(맞아도 덜한 순) */
+  atks: Pick[];
+  /** 방어 줄이 "보통"으로 채워졌다 */
   fallback: boolean;
 }
 
 const DEFENSE_SCORE: Record<Defense, number> = { immune: 3, resist: 2, neutral: 1, weak: 0, weak4: -1 };
-const ATTACK_BONUS = 1.5;
-/** 반감으로 받거나, 평범하게 받으면서 공격이 통할 때부터 추천한다 */
-const PICK_FROM = 2;
 export const MAX_PICKS = 3;
-
-export function scoreOf(p: Pick): number {
-  return DEFENSE_SCORE[p.defense] + (p.attack ? ATTACK_BONUS : 0);
-}
 
 function defenseOf(a: Analysis, type: string, id: number): Defense {
   const w = a.weaknesses.find((x) => x.attack_type === type);
@@ -59,30 +52,28 @@ export function cheatSheet(a: Analysis): CheatRow[] {
       defense: defenseOf(a, type, pokemon.id),
       attack: hitters.get(type)?.has(pokemon.id) ?? false,
     }));
-    const picks = all
-      .map((p, i) => ({ p, i }))
-      .filter(({ p }) => scoreOf(p) >= PICK_FROM)
-      .sort((x, y) => scoreOf(y.p) - scoreOf(x.p) || x.i - y.i)
-      .slice(0, MAX_PICKS)
-      .map(({ p }) => p);
-    const avoid = all.filter((p) => p.defense === "weak" || p.defense === "weak4").map((p) => p.pokemon);
-    if (picks.length) return { type, picks, avoid, fallback: false };
-    const ok = all.filter((p) => p.defense === "neutral").slice(0, MAX_PICKS);
-    return { type, picks: ok, avoid, fallback: ok.length > 0 };
+    const bySafety = (list: Pick[]) =>
+      list
+        .map((p, i) => ({ p, i }))
+        .sort((x, y) => DEFENSE_SCORE[y.p.defense] - DEFENSE_SCORE[x.p.defense] || x.i - y.i)
+        .map(({ p }) => p)
+        .slice(0, MAX_PICKS);
+    const solid = bySafety(all.filter((p) => p.defense === "immune" || p.defense === "resist"));
+    const ok = solid.length ? [] : bySafety(all.filter((p) => p.defense === "neutral"));
+    return { type, defs: solid.length ? solid : ok, atks: bySafety(all.filter((p) => p.attack)), fallback: !solid.length && ok.length > 0 };
   });
 }
 
 export interface Tag {
   label: string;
-  kind: "defense" | "attack" | "plain";
+  kind: "defense" | "plain";
 }
 
-/** 추천 칸에 붙는 짧은 표시(알약으로 그린다) */
+/** 방어 줄의 팀원에 붙는 짧은 표시(알약으로 그린다). 공격 줄은 이름만 쓴다 */
 export function tagsOf(p: Pick): Tag[] {
   const tags: Tag[] = [];
   if (p.defense === "immune") tags.push({ label: "무효", kind: "defense" });
   else if (p.defense === "resist") tags.push({ label: "반감", kind: "defense" });
-  if (p.attack) tags.push({ label: "공격", kind: "attack" });
   if (!tags.length) tags.push({ label: "보통", kind: "plain" });
   return tags;
 }
