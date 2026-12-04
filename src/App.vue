@@ -7,6 +7,7 @@ import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import { useSavedTeams } from "./savedTeams";
 import { teamQuery } from "./team";
 import { useTeam } from "./useTeam";
+import LogoMark from "./components/LogoMark.vue";
 import EvolutionDialog from "./components/EvolutionDialog.vue";
 import FlightLayer from "./components/FlightLayer.vue";
 import { CROSSFADE, SPRING } from "./motion";
@@ -15,6 +16,11 @@ const { teamIds, team, ready, booted, loadError, canUndo, canRedo, undo, redo, c
 const { saved } = useSavedTeams();
 const route = useRoute();
 const router = useRouter();
+
+// 이미 메인이면 화면 이동은 없으니, 맨 위로만 올려 준다.
+const toTop = () => {
+  if (route.name === "home") window.scrollTo({ top: 0, behavior: "smooth" });
+};
 
 const loadMotionFeatures = () => import("./motionFeatures").then((mod) => mod.domMax);
 
@@ -36,7 +42,11 @@ watch(
   <MotionConfig reduced-motion="user">
   <div class="mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]">
     <header class="mb-2 flex items-center justify-between">
-      <h1 class="px-1 pt-1 text-[2.125rem] leading-tight font-bold tracking-tight">poketry</h1>
+      <h1 class="text-[2.125rem] leading-tight font-bold tracking-tight">
+        <RouterLink :to="{ name: 'home', query: teamQuery({}, teamIds) }" class="-ml-1 flex min-h-11 items-center gap-2 rounded-lg px-1 pt-1" aria-label="poketry 메인으로" @click="toTop">
+          <LogoMark />poketry
+        </RouterLink>
+      </h1>
       <div class="flex items-center">
         <RouterLink
           :to="{ name: 'saved', query: teamQuery({}, teamIds) }"
