@@ -15,7 +15,8 @@ defineEmits<{ pick: [id: number]; info: [pokemon: Pokemon] }>();
           :key="p.id"
           :pokemon="p"
           :disabled="full || teamIds.includes(p.id)"
-          action="팀에 넣기"
+          :action="teamIds.includes(p.id) ? '이미 팀에 있어요' : full ? '팀이 가득 찼어요' : '팀에 넣기'"
+          :badge="teamIds.includes(p.id) ? '팀에 있음' : undefined"
           :class="node.species_id === current ? 'border-(--accent)! ring-1 ring-(--accent)' : ''"
           no-info
           @pick="$emit('pick', p.id)"
