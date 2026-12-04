@@ -50,6 +50,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
         />
       </div>
       <p v-else class="text-sm text-zinc-500">계통 정보가 없어요.</p>
+      <p v-if="full && chain" class="mt-2 text-xs text-zinc-500">팀이 가득 차서 넣을 수 없어요. 한 마리를 빼면 이 계통에서 고를 수 있어요.</p>
       <p class="mt-3 text-xs text-zinc-400">
         진화하면 타입이 바뀔 수 있어서 상성은 한 마리씩 따져요. 메가진화 같은 폼은 같은 단계에 함께 보여요.
       </p>
