@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Download } from "@lucide/vue";
+import { ArrowLeft, Download, Shield, Sword } from "@lucide/vue";
 import { m } from "motion-v";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
@@ -98,10 +98,21 @@ async function save() {
     <section aria-label="상성 치트시트">
       <h2 class="mb-1 flex h-10 items-center px-4 text-[13px] font-medium text-zinc-500">{{ target?.name }} · 상성 치트시트</h2>
 
+      <ul class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 text-[13px] text-zinc-500" aria-label="범례">
+        <li class="flex items-center gap-2">
+          <span class="flex h-6 items-center gap-1 rounded-md bg-emerald-100 px-2 text-xs font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"><Shield :size="12" :stroke-width="2.4" aria-hidden="true" />방어</span>
+          맞아도 괜찮은 팀원
+        </li>
+        <li class="flex items-center gap-2">
+          <span class="flex h-6 items-center gap-1 rounded-md bg-sky-100 px-2 text-xs font-bold text-sky-700 dark:bg-sky-950 dark:text-sky-300"><Sword :size="12" :stroke-width="2.4" aria-hidden="true" />공격</span>
+          효과적으로 치는 팀원
+        </li>
+      </ul>
+
       <p v-if="error" role="alert" class="rounded-xl bg-white p-5 text-[15px] text-red-600 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">{{ error }}</p>
-      <div v-else-if="!url" class="skeleton mx-auto w-full max-w-sm rounded-xl" style="aspect-ratio: 360 / 1556" aria-busy="true" aria-label="치트시트를 만드는 중" />
+      <div v-else-if="!url" class="skeleton w-full rounded-xl" style="aspect-ratio: 360 / 1536" aria-busy="true" aria-label="치트시트를 만드는 중" />
       <Reveal v-else :index="1">
-        <img :src="url" :alt="`${target?.name} 상대 타입별 상성 치트시트`" class="mx-auto block w-full max-w-sm rounded-xl ring-1 ring-zinc-200 dark:ring-zinc-700" />
+        <img :src="url" :alt="`${target?.name} 상대 타입별 상성 치트시트`" class="block w-full rounded-xl ring-1 ring-zinc-200 dark:ring-zinc-700" />
       </Reveal>
       <p class="mt-3 px-4 text-xs text-zinc-400">상대 포켓몬이 가진 타입별로, 맞아도 괜찮은 팀원(방어)과 효과적으로 칠 수 있는 팀원(공격)을 따로 모았어요. 폰에서는 저장을 누르면 공유 시트에서 사진에 저장할 수 있어요.</p>
     </section>
