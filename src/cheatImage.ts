@@ -184,9 +184,9 @@ export async function renderCheatSheet({ name, analysis }: SheetInput): Promise<
         sprite(ctx, sprites.get(pick.pokemon.id) ?? null, x - 2, y + 8, 36);
         ctx.fillStyle = INK;
         ctx.font = font(600, 11.5);
-        ctx.fillText(fit(ctx, pick.pokemon.name, slotW - 38), x + 35, y + ROW_H / 2 - 3);
+        ctx.fillText(fit(ctx, pick.pokemon.name, slotW - 38), x + 35, y + 20);
         let tx = x + 35;
-        for (const tag of tagsOf(pick)) tx += tagPill(ctx, tag, tx, y + ROW_H / 2 + 3) + 3;
+        for (const tag of tagsOf(pick)) tx += tagPill(ctx, tag, tx, y + 29) + 3;
       });
     } else {
       ctx.fillStyle = MUTED;
