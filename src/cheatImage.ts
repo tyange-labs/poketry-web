@@ -67,12 +67,47 @@ function pill(ctx: CanvasRenderingContext2D, label: string, x: number, y: number
   ctx.textBaseline = "middle";
   ctx.fillText(label, x + w / 2, y + h / 2 + 0.5);
   ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic"; // 다음에 그리는 글자가 기준선을 물려받지 않게
+}
+
+/** 스프라이트마다 여백이 달라 이름과의 간격이 들쭉날쭉해진다. 투명 여백을 잘라 낸 몸통을 상자 가운데에 맞춰 그린다. */
+const bounds = new WeakMap<HTMLImageElement, { sx: number; sy: number; sw: number; sh: number }>();
+function contentBox(img: HTMLImageElement) {
+  let b = bounds.get(img);
+  if (b) return b;
+  b = { sx: 0, sy: 0, sw: img.naturalWidth, sh: img.naturalHeight };
+  try {
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext("2d")!;
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++)
+      for (let x = 0; x < c.width; x++)
+        if (d[(y * c.width + x) * 4 + 3]! > 16) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+    if (x1 >= 0) b = { sx: x0, sy: y0, sw: x1 - x0 + 1, sh: y1 - y0 + 1 };
+  } catch {
+    /* 픽셀을 못 읽으면 통째로 그린다 */
+  }
+  bounds.set(img, b);
+  return b;
 }
 
 function sprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, x: number, y: number, size: number) {
   if (img) {
+    const { sx, sy, sw, sh } = contentBox(img);
+    const k = Math.min(size / sw, size / sh);
+    const w = sw * k;
+    const h = sh * k;
     ctx.imageSmoothingEnabled = false; // 픽셀 스프라이트라 번지지 않게
-    ctx.drawImage(img, x, y, size, size);
+    ctx.drawImage(img, sx, sy, sw, sh, x + (size - w) / 2, y + (size - h) / 2, w, h);
     ctx.imageSmoothingEnabled = true;
     return;
   }
@@ -148,7 +183,7 @@ export async function renderCheatSheet({ name, analysis }: SheetInput): Promise<
   ctx.font = font(400, 12);
   ctx.fillText("상대 타입별 내보낼 포켓몬", PAD, 54);
   team.forEach((p, i) => {
-    sprite(ctx, sprites.get(p.id) ?? null, PAD + i * 54 - 4, 62, 52);
+    sprite(ctx, sprites.get(p.id) ?? null, PAD + i * 54, 62, 48);
   });
 
   // 범례
@@ -166,8 +201,8 @@ export async function renderCheatSheet({ name, analysis }: SheetInput): Promise<
   }
 
   // 행
-  const slotX = 82;
-  const slotW = 88;
+  const slotX = 78;
+  const slotW = 90;
   rows.forEach((row: CheatRow, i: number) => {
     const y = headH + i * ROW_H;
     if (i % 2 === 0) {
@@ -176,16 +211,16 @@ export async function renderCheatSheet({ name, analysis }: SheetInput): Promise<
     }
     ctx.fillStyle = LINE;
     ctx.fillRect(0, y, W, 0.5);
-    pill(ctx, row.type, PAD, y + ROW_H / 2 - 11, 56, 22, typeColor(row.type));
+    pill(ctx, row.type, PAD, y + ROW_H / 2 - 11, 52, 22, typeColor(row.type));
 
     if (row.picks.length) {
       row.picks.forEach((pick, j) => {
         const x = slotX + j * slotW;
-        sprite(ctx, sprites.get(pick.pokemon.id) ?? null, x - 2, y + 8, 36);
+        sprite(ctx, sprites.get(pick.pokemon.id) ?? null, x, y + 9, 34);
         ctx.fillStyle = INK;
         ctx.font = font(600, 11.5);
-        ctx.fillText(fit(ctx, pick.pokemon.name, slotW - 38), x + 35, y + 20);
-        let tx = x + 35;
+        ctx.fillText(fit(ctx, pick.pokemon.name, slotW - 41), x + 39, y + 20);
+        let tx = x + 39;
         for (const tag of tagsOf(pick)) tx += tagPill(ctx, tag, tx, y + 29) + 3;
       });
     } else {
