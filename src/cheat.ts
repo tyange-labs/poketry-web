@@ -19,6 +19,8 @@ export interface CheatRow {
   picks: Pick[];
   /** 내보내면 안 되는(약점인) 팀원 */
   avoid: Pokemon[];
+  /** 받아 낼 팀원이 없어, 약점이 아닌 팀원을 "보통"으로 대신 보여 주는 줄 */
+  fallback: boolean;
 }
 
 const DEFENSE_SCORE: Record<Defense, number> = { immune: 3, resist: 2, neutral: 1, weak: 0, weak4: -1 };
@@ -64,13 +66,23 @@ export function cheatSheet(a: Analysis): CheatRow[] {
       .slice(0, MAX_PICKS)
       .map(({ p }) => p);
     const avoid = all.filter((p) => p.defense === "weak" || p.defense === "weak4").map((p) => p.pokemon);
-    return { type, picks, avoid };
+    if (picks.length) return { type, picks, avoid, fallback: false };
+    const ok = all.filter((p) => p.defense === "neutral").slice(0, MAX_PICKS);
+    return { type, picks: ok, avoid, fallback: ok.length > 0 };
   });
 }
 
-/** 추천 칸에 붙는 짧은 설명 */
-export function tagOf(p: Pick): string {
-  const d = p.defense === "immune" ? "무효" : p.defense === "resist" ? "반감" : "";
-  const a = p.attack ? "공격 유리" : "";
-  return [d, a].filter(Boolean).join("·");
+export interface Tag {
+  label: string;
+  kind: "defense" | "attack" | "plain";
+}
+
+/** 추천 칸에 붙는 짧은 표시(알약으로 그린다) */
+export function tagsOf(p: Pick): Tag[] {
+  const tags: Tag[] = [];
+  if (p.defense === "immune") tags.push({ label: "무효", kind: "defense" });
+  else if (p.defense === "resist") tags.push({ label: "반감", kind: "defense" });
+  if (p.attack) tags.push({ label: "공격", kind: "attack" });
+  if (!tags.length) tags.push({ label: "보통", kind: "plain" });
+  return tags;
 }

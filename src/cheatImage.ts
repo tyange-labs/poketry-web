@@ -1,5 +1,5 @@
 import type { Pokemon } from "./api";
-import { cheatSheet, tagOf, type CheatRow } from "./cheat";
+import { cheatSheet, tagsOf, type CheatRow, type Tag } from "./cheat";
 import type { Analysis } from "./api";
 import { spriteUrls } from "./sprite";
 import { typeColor } from "./types";
@@ -82,6 +82,27 @@ function sprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, x: 
   ctx.fill();
 }
 
+const TAG_STYLE: Record<Tag["kind"], { bg: string; fg: string }> = {
+  defense: { bg: "#d1fae5", fg: GOOD },
+  attack: { bg: "#e0f2fe", fg: ATTACK },
+  plain: { bg: "#f4f4f5", fg: MUTED },
+};
+
+/** 작은 알약 하나를 그리고 차지한 너비를 돌려준다 */
+function tagPill(ctx: CanvasRenderingContext2D, tag: Tag, x: number, y: number): number {
+  ctx.font = font(600, 9.5);
+  const w = Math.ceil(ctx.measureText(tag.label).width) + 8;
+  const { bg, fg } = TAG_STYLE[tag.kind];
+  ctx.fillStyle = bg;
+  roundRect(ctx, x, y, w, 15, 7.5);
+  ctx.fill();
+  ctx.fillStyle = fg;
+  ctx.textBaseline = "middle";
+  ctx.fillText(tag.label, x + 4, y + 8);
+  ctx.textBaseline = "alphabetic";
+  return w;
+}
+
 export interface SheetInput {
   name: string;
   analysis: Analysis;
@@ -134,7 +155,7 @@ export async function renderCheatSheet({ name, analysis }: SheetInput): Promise<
   ctx.font = font(400, 10.5);
   const legendY = headH - 6;
   let lx = PAD;
-  for (const [label, color] of [["무효·반감", GOOD], ["공격 유리", ATTACK], ["피하기", BAD]] as const) {
+  for (const [label, color] of [["무효·반감으로 받음", GOOD], ["공격이 효과적", ATTACK], ["그 외는 보통", MUTED]] as const) {
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(lx + 3, legendY - 3.5, 3, 0, Math.PI * 2);
@@ -145,8 +166,8 @@ export async function renderCheatSheet({ name, analysis }: SheetInput): Promise<
   }
 
   // 행
-  const slotX = 84;
-  const slotW = 86;
+  const slotX = 82;
+  const slotW = 88;
   rows.forEach((row: CheatRow, i: number) => {
     const y = headH + i * ROW_H;
     if (i % 2 === 0) {
@@ -160,18 +181,17 @@ export async function renderCheatSheet({ name, analysis }: SheetInput): Promise<
     if (row.picks.length) {
       row.picks.forEach((pick, j) => {
         const x = slotX + j * slotW;
-        sprite(ctx, sprites.get(pick.pokemon.id) ?? null, x, y + 6, 40);
+        sprite(ctx, sprites.get(pick.pokemon.id) ?? null, x - 2, y + 8, 36);
         ctx.fillStyle = INK;
         ctx.font = font(600, 11.5);
-        ctx.fillText(fit(ctx, pick.pokemon.name, slotW - 46), x + 40, y + ROW_H / 2 - 1);
-        ctx.font = font(500, 10);
-        ctx.fillStyle = pick.defense === "immune" || pick.defense === "resist" ? GOOD : ATTACK;
-        ctx.fillText(fit(ctx, tagOf(pick), slotW - 46), x + 40, y + ROW_H / 2 + 12);
+        ctx.fillText(fit(ctx, pick.pokemon.name, slotW - 38), x + 35, y + ROW_H / 2 - 3);
+        let tx = x + 35;
+        for (const tag of tagsOf(pick)) tx += tagPill(ctx, tag, tx, y + ROW_H / 2 + 3) + 3;
       });
     } else {
       ctx.fillStyle = MUTED;
       ctx.font = font(500, 11.5);
-      ctx.fillText("마땅한 포켓몬 없음", slotX, y + ROW_H / 2 + (row.avoid.length ? -3 : 4));
+      ctx.fillText("내보낼 만한 포켓몬 없음", slotX, y + ROW_H / 2 + (row.avoid.length ? -3 : 4));
       if (row.avoid.length) {
         ctx.fillStyle = BAD;
         ctx.font = font(400, 10.5);

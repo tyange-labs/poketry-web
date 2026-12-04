@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Analysis, Pokemon, WeaknessRow } from "./api";
-import { cheatSheet, tagOf } from "./cheat";
+import { cheatSheet, tagsOf } from "./cheat";
 import { TYPES } from "./types";
 
 const mon = (id: number, types: string[]): Pokemon => ({ id, species_id: id, name: `p${id}`, types, capture_rate: 45 });
@@ -33,7 +33,7 @@ describe("cheatSheet", () => {
   it("무효이면서 공격이 통하는 팀원이 맨 앞", () => {
     const e = by("전기");
     expect(e.picks.map((p) => p.pokemon.id)[0]).toBe(3);
-    expect(tagOf(e.picks[0]!)).toBe("무효·공격 유리");
+    expect(tagsOf(e.picks[0]!).map((t) => t.label)).toEqual(["무효", "공격"]);
     expect(e.avoid.map((p) => p.id)).toEqual([2]);
   });
   it("약점이 아닌 평범한 팀원도 공격이 통하면 추천한다", () => {
@@ -45,6 +45,9 @@ describe("cheatSheet", () => {
     expect(w.picks.map((p) => p.pokemon.id)).toEqual([2]);
     expect(w.avoid.map((p) => p.id)).toEqual([1, 3]);
     const none = by("노말");
-    expect(none.picks).toEqual([]);
+    // 받아 낼 팀원이 없으면 약점이 아닌 팀원을 "보통"으로 대신 보여 준다
+    expect(none.fallback).toBe(true);
+    expect(none.picks.map((p) => p.pokemon.id)).toEqual([1, 2, 3]);
+    expect(tagsOf(none.picks[0]!)[0]!.label).toBe("보통");
   });
 });
