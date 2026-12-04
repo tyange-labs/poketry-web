@@ -187,14 +187,14 @@ export async function renderCheatSheet({ name, analysis }: SheetInput): Promise<
   );
 
   // 캔버스에 쓸 글자의 글꼴(동적 서브셋)을 먼저 받아 둔다. 안 받으면 첫 그림에 대체 글꼴로 나온다.
-  const sample = `방어공격맞아도 괜찮은 팀원효과적으로 치는 팀원없음${name}${team.map((p) => p.name).join("")}${rows.map((r) => r.type).join("")}상대 타입별 내보낼 포켓몬무효반감공격 유리추천 없음피하기 poketry.tyange.com0123456789`;
+  const sample = `방어공격없음${name}${team.map((p) => p.name).join("")}${rows.map((r) => r.type).join("")}상대 타입별 내보낼 포켓몬무효반감공격 유리추천 없음피하기 poketry.tyange.com0123456789`;
   try {
     await Promise.all([400, 600, 700].map((w) => document.fonts.load(font(w, 14), sample)));
   } catch {
     /* 글꼴을 못 받아도 대체 글꼴로 그린다 */
   }
 
-  const headH = 148;
+  const headH = 128;
   const footH = 40;
   const H = headH + rows.length * ROW_H + footH;
   const canvas = document.createElement("canvas");
@@ -217,18 +217,6 @@ export async function renderCheatSheet({ name, analysis }: SheetInput): Promise<
   team.forEach((p, i) => {
     sprite(ctx, sprites.get(p.id) ?? null, PAD + i * 54, 62, 48);
   });
-
-  // 범례
-  ctx.font = font(400, 10.5);
-  const legendY = headH - 12;
-  let lx = PAD;
-  for (const [kind, text] of [["def", "맞아도 괜찮은 팀원"], ["atk", "효과적으로 치는 팀원"]] as const) {
-    lx += sideChip(ctx, kind, lx, legendY - 11) + 5;
-    ctx.fillStyle = MUTED;
-    ctx.font = font(400, 10.5);
-    ctx.fillText(text, lx, legendY);
-    lx += ctx.measureText(text).width + 14;
-  }
 
   // 행: 타입 하나에 방어 줄, 공격 줄
   const chipX = 70;
