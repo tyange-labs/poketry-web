@@ -99,11 +99,11 @@ async function save() {
       <h2 class="mb-1 flex h-10 items-center px-4 text-[13px] font-medium text-zinc-500">{{ target?.name }} · 상성 치트시트</h2>
 
       <p v-if="error" role="alert" class="rounded-xl bg-white p-5 text-[15px] text-red-600 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">{{ error }}</p>
-      <div v-else-if="!url" class="skeleton mx-auto w-full max-w-sm rounded-xl" style="aspect-ratio: 360 / 1110" aria-busy="true" aria-label="치트시트를 만드는 중" />
+      <div v-else-if="!url" class="skeleton mx-auto w-full max-w-sm rounded-xl" style="aspect-ratio: 360 / 1556" aria-busy="true" aria-label="치트시트를 만드는 중" />
       <Reveal v-else :index="1">
         <img :src="url" :alt="`${target?.name} 상대 타입별 상성 치트시트`" class="mx-auto block w-full max-w-sm rounded-xl ring-1 ring-zinc-200 dark:ring-zinc-700" />
       </Reveal>
-      <p class="mt-3 px-4 text-xs text-zinc-400">상대 포켓몬이 가진 타입별로, 피해를 덜 받거나(무효·반감) 효과적으로 칠 수 있는 팀원을 골랐어요. 폰에서는 저장을 누르면 공유 시트에서 사진에 저장할 수 있어요.</p>
+      <p class="mt-3 px-4 text-xs text-zinc-400">상대 포켓몬이 가진 타입별로, 맞아도 괜찮은 팀원(방어)과 효과적으로 칠 수 있는 팀원(공격)을 따로 모았어요. 폰에서는 저장을 누르면 공유 시트에서 사진에 저장할 수 있어요.</p>
     </section>
 
     <div v-if="url" class="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center pb-[max(1.25rem,env(safe-area-inset-bottom))]">
