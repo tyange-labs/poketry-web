@@ -23,7 +23,7 @@ cms-api CORS가 `http://localhost:5173`을 허용하므로 Vite 기본 포트를
 `main`에 푸시하면 GitHub Actions가 테스트·빌드 후 `dist/`를 서버의 `/home/ubuntu/poketry-web`에 SCP로 올린다.
 PR에서는 빌드만 한다. nginx가 그 폴더를 `poketry.tyange.com`으로 정적 제공한다.
 
-- secrets: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`(이 저장소 전용 배포 키)
+- secrets: org 시크릿 `HOST`, `USERNAME`, `SSH_PRIVATE_KEY`(tyange-labs 저장소들이 같이 쓴다)
 - vars(선택): `API_BASE`, `DEPLOY_PATH`
 
 ## 이미지
