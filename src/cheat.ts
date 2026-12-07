@@ -26,7 +26,7 @@ export interface CheatRow {
 const DEFENSE_SCORE: Record<Defense, number> = { immune: 3, resist: 2, neutral: 1, weak: 0, weak4: -1 };
 export const MAX_PICKS = 3;
 
-function defenseOf(a: Analysis, type: string, id: number): Defense {
+export function defenseOf(a: Analysis, type: string, id: number): Defense {
   const w = a.weaknesses.find((x) => x.attack_type === type);
   if (!w) return "neutral";
   if (w.immune_ids.includes(id)) return "immune";

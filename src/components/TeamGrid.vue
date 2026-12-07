@@ -9,7 +9,7 @@ import { SPRING, stagger } from "../motion";
 
 // pending: 이미지가 날아오는 중이라 아직 빈자리로 보이는 칸. landed: 날아와서 채워지는 칸(튀어 오르며 나타난다).
 const props = defineProps<{ team: Pokemon[]; changedId: number | null; pending: Set<number>; landed: Set<number>; saveLabel?: string; saveDisabled?: boolean }>();
-defineEmits<{ remove: [id: number]; select: [pokemon: Pokemon]; add: []; save: [] }>();
+defineEmits<{ remove: [id: number]; info: [pokemon: Pokemon]; add: []; save: [] }>();
 const empty = computed(() => MAX_TEAM - props.team.length);
 // 화면이 처음 열릴 때만 카드가 왼쪽 위부터 차례로 떠오른다(뼈대가 사라진 뒤 한꺼번에 뿅 나타나지 않게). 이후에 들어오는 카드는 기존 연출을 쓴다.
 const first = ref(true);
@@ -83,10 +83,11 @@ const nameSize = (name: string) => (name.length <= 4 ? "text-[15px]" : name.leng
           <m.button
             type="button"
             class="flex min-h-14 w-full flex-col items-start justify-center gap-1 rounded-xl px-2.5 pt-2 pb-2.5 text-left"
-            :title="`${p.name} 바꾸기`"
+            :title="`${p.name} 정보 보기`"
+            :aria-haspopup="`dialog`"
             :while-tap="{ scale: 0.96 }"
             :transition="SPRING.tap"
-            @click="$emit('select', p)"
+            @click="$emit('info', p)"
           >
             <PokeSprite :pokemon="p" :size="44" class="-mt-1 -ml-1" />
             <span class="w-full font-semibold whitespace-nowrap" :class="nameSize(p.name)">{{ p.name }}</span>
