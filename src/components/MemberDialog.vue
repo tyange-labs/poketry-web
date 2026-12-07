@@ -64,7 +64,7 @@ const how = (mv: LearnMove) => (mv.machine ? mv.machine.toUpperCase() : mv.level
   <dialog
     ref="el"
     :aria-label="`${pokemon.name} 정보`"
-    class="inset-x-0 m-0 mt-auto max-h-[85dvh] w-auto max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-zinc-50 p-0 text-zinc-900 shadow-xl backdrop:bg-black/40 sm:m-auto sm:w-full sm:max-w-md sm:rounded-3xl dark:bg-zinc-950 dark:text-zinc-100"
+    class="inset-x-0 m-0 mt-auto max-h-[85dvh] w-auto max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-zinc-50 p-0 text-zinc-900 shadow-2xl ring-1 ring-zinc-200 backdrop:bg-black/70 backdrop:backdrop-blur-[2px] dark:ring-zinc-700 sm:m-auto sm:w-full sm:max-w-md sm:rounded-3xl dark:bg-zinc-950 dark:text-zinc-100"
     @close="emit('close')"
     @click="onBackdrop"
   >
