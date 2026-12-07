@@ -22,33 +22,6 @@ const onBackdrop = (e: MouseEvent) => {
   if (e.target === el.value) el.value?.close();
 };
 
-// 반감을 ×1/2와 ×1/4로 가르려고만 쓰는 상성표(공격 타입 → 굉장함·별로·무효). 어느 칸에 넣을지는 서버 결과(defenseOf)가 정한다.
-const CHART: Record<string, { x2?: string; x05?: string; x0?: string }> = {
-  노말: { x05: "바위 강철", x0: "고스트" },
-  불꽃: { x2: "풀 얼음 벌레 강철", x05: "불꽃 물 바위 드래곤" },
-  물: { x2: "불꽃 땅 바위", x05: "물 풀 드래곤" },
-  전기: { x2: "물 비행", x05: "전기 풀 드래곤", x0: "땅" },
-  풀: { x2: "물 땅 바위", x05: "불꽃 풀 독 비행 벌레 드래곤 강철" },
-  얼음: { x2: "풀 땅 비행 드래곤", x05: "불꽃 물 얼음 강철" },
-  격투: { x2: "노말 얼음 바위 악 강철", x05: "독 비행 에스퍼 벌레 페어리", x0: "고스트" },
-  독: { x2: "풀 페어리", x05: "독 땅 바위 고스트", x0: "강철" },
-  땅: { x2: "불꽃 전기 독 바위 강철", x05: "풀 벌레", x0: "비행" },
-  비행: { x2: "풀 격투 벌레", x05: "전기 바위 강철" },
-  에스퍼: { x2: "격투 독", x05: "에스퍼 강철", x0: "악" },
-  벌레: { x2: "풀 에스퍼 악", x05: "불꽃 격투 독 비행 고스트 강철 페어리" },
-  바위: { x2: "불꽃 얼음 비행 벌레", x05: "격투 땅 강철" },
-  고스트: { x2: "에스퍼 고스트", x05: "악", x0: "노말" },
-  드래곤: { x2: "드래곤", x05: "강철", x0: "페어리" },
-  악: { x2: "에스퍼 고스트", x05: "격투 악 페어리" },
-  강철: { x2: "얼음 바위 페어리", x05: "불꽃 물 전기 강철" },
-  페어리: { x2: "격투 드래곤 악", x05: "불꽃 독 강철" },
-};
-const against = (att: string, defTypes: string[]) =>
-  defTypes.reduce((m, d) => {
-    const c = CHART[att];
-    return m * (c?.x0?.split(" ").includes(d) ? 0 : c?.x2?.split(" ").includes(d) ? 2 : c?.x05?.split(" ").includes(d) ? 0.5 : 1);
-  }, 1);
-
 const GROUPS = [
   { key: "weak4", label: "×4", tone: "text-red-700 dark:text-red-300" },
   { key: "weak", label: "×2", tone: "text-orange-700 dark:text-orange-300" },
@@ -59,9 +32,12 @@ const GROUPS = [
 const defense = computed(() => {
   const a = props.analysis;
   if (!a) return null;
+  // 반감의 깊이는 서버가 준 팀원별 배율(resist_by)로 가른다.
   const bucket = (t: string): string => {
     const d = defenseOf(a, t, props.pokemon.id);
-    return d === "resist" && against(t, props.pokemon.types) <= 0.25 ? "resist4" : d;
+    if (d !== "resist") return d;
+    const m = a.weaknesses.find((w) => w.attack_type === t)?.resist_by?.find((c) => c.pokemon_id === props.pokemon.id)?.multiplier;
+    return m !== undefined && m <= 0.25 ? "resist4" : d;
   };
   return GROUPS.map((g) => ({ ...g, types: TYPES.filter((t) => bucket(t) === g.key) })).filter((g) => g.types.length);
 });
