@@ -2,7 +2,7 @@
 import { X } from "@lucide/vue";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { fetchMoves, type Analysis, type LearnMove, type MoveTypeGroup, type Pokemon } from "../api";
-import { defenseOf, type Defense } from "../cheat";
+import { defenseOf } from "../cheat";
 import { TYPES } from "../types";
 import PokeSprite from "./PokeSprite.vue";
 import TypeBadge from "./TypeBadge.vue";
@@ -22,16 +22,48 @@ const onBackdrop = (e: MouseEvent) => {
   if (e.target === el.value) el.value?.close();
 };
 
-const GROUPS: { key: Defense; label: string; tone: string }[] = [
-  { key: "weak4", label: "4배로 맞아요", tone: "text-red-700 dark:text-red-300" },
-  { key: "weak", label: "2배로 맞아요", tone: "text-orange-700 dark:text-orange-300" },
-  { key: "resist", label: "덜 맞아요", tone: "text-emerald-700 dark:text-emerald-300" },
-  { key: "immune", label: "안 맞아요", tone: "text-sky-700 dark:text-sky-300" },
-];
+// 반감을 ×1/2와 ×1/4로 가르려고만 쓰는 상성표(공격 타입 → 굉장함·별로·무효). 어느 칸에 넣을지는 서버 결과(defenseOf)가 정한다.
+const CHART: Record<string, { x2?: string; x05?: string; x0?: string }> = {
+  노말: { x05: "바위 강철", x0: "고스트" },
+  불꽃: { x2: "풀 얼음 벌레 강철", x05: "불꽃 물 바위 드래곤" },
+  물: { x2: "불꽃 땅 바위", x05: "물 풀 드래곤" },
+  전기: { x2: "물 비행", x05: "전기 풀 드래곤", x0: "땅" },
+  풀: { x2: "물 땅 바위", x05: "불꽃 풀 독 비행 벌레 드래곤 강철" },
+  얼음: { x2: "풀 땅 비행 드래곤", x05: "불꽃 물 얼음 강철" },
+  격투: { x2: "노말 얼음 바위 악 강철", x05: "독 비행 에스퍼 벌레 페어리", x0: "고스트" },
+  독: { x2: "풀 페어리", x05: "독 땅 바위 고스트", x0: "강철" },
+  땅: { x2: "불꽃 전기 독 바위 강철", x05: "풀 벌레", x0: "비행" },
+  비행: { x2: "풀 격투 벌레", x05: "전기 바위 강철" },
+  에스퍼: { x2: "격투 독", x05: "에스퍼 강철", x0: "악" },
+  벌레: { x2: "풀 에스퍼 악", x05: "불꽃 격투 독 비행 고스트 강철 페어리" },
+  바위: { x2: "불꽃 얼음 비행 벌레", x05: "격투 땅 강철" },
+  고스트: { x2: "에스퍼 고스트", x05: "악", x0: "노말" },
+  드래곤: { x2: "드래곤", x05: "강철", x0: "페어리" },
+  악: { x2: "에스퍼 고스트", x05: "격투 악 페어리" },
+  강철: { x2: "얼음 바위 페어리", x05: "불꽃 물 전기 강철" },
+  페어리: { x2: "격투 드래곤 악", x05: "불꽃 독 강철" },
+};
+const against = (att: string, defTypes: string[]) =>
+  defTypes.reduce((m, d) => {
+    const c = CHART[att];
+    return m * (c?.x0?.split(" ").includes(d) ? 0 : c?.x2?.split(" ").includes(d) ? 2 : c?.x05?.split(" ").includes(d) ? 0.5 : 1);
+  }, 1);
+
+const GROUPS = [
+  { key: "weak4", label: "×4", tone: "text-red-700 dark:text-red-300" },
+  { key: "weak", label: "×2", tone: "text-orange-700 dark:text-orange-300" },
+  { key: "resist", label: "×1/2", tone: "text-emerald-700 dark:text-emerald-300" },
+  { key: "resist4", label: "×1/4", tone: "text-emerald-700 dark:text-emerald-300" },
+  { key: "immune", label: "×0", tone: "text-sky-700 dark:text-sky-300" },
+] as const;
 const defense = computed(() => {
   const a = props.analysis;
   if (!a) return null;
-  return GROUPS.map((g) => ({ ...g, types: TYPES.filter((t) => defenseOf(a, t, props.pokemon.id) === g.key) })).filter((g) => g.types.length);
+  const bucket = (t: string): string => {
+    const d = defenseOf(a, t, props.pokemon.id);
+    return d === "resist" && against(t, props.pokemon.types) <= 0.25 ? "resist4" : d;
+  };
+  return GROUPS.map((g) => ({ ...g, types: TYPES.filter((t) => bucket(t) === g.key) })).filter((g) => g.types.length);
 });
 
 // 배울 수 있는 기술 전체. 타입 칩으로 거르고, 피해 기술(위력 큰 순) 다음에 변화기.
@@ -81,7 +113,7 @@ const how = (mv: LearnMove) => (mv.machine ? mv.machine.toUpperCase() : mv.level
         <h3 class="mb-2 text-[13px] font-medium text-zinc-500">받는 피해</h3>
         <ul v-if="defense" class="divide-y divide-zinc-100 rounded-xl bg-white ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900 dark:ring-zinc-800">
           <li v-for="g in defense" :key="g.key" class="flex gap-3 px-3 py-2.5">
-            <span class="w-24 shrink-0 text-[13px] font-semibold" :class="g.tone">{{ g.label }}</span>
+            <span class="w-14 shrink-0 text-[15px] font-bold tabular-nums" :class="g.tone">{{ g.label }}</span>
             <span class="flex flex-wrap gap-x-3 gap-y-1"><TypeBadge v-for="t in g.types" :key="t" :type="t" small /></span>
           </li>
         </ul>
