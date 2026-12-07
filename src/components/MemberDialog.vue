@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { X } from "@lucide/vue";
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { fetchMoves, type Analysis, type LearnMove, type Pokemon } from "../api";
+import { fetchMoves, type Analysis, type LearnMove, type MoveTypeGroup, type Pokemon } from "../api";
 import { defenseOf, type Defense } from "../cheat";
 import { TYPES } from "../types";
 import PokeSprite from "./PokeSprite.vue";
@@ -34,24 +34,29 @@ const defense = computed(() => {
   return GROUPS.map((g) => ({ ...g, types: TYPES.filter((t) => defenseOf(a, t, props.pokemon.id) === g.key) })).filter((g) => g.types.length);
 });
 
-// 자속(자기 타입) 기술 중 피해가 큰 것만 몇 개.
-type MoveState = { status: "loading" } | { status: "error" } | { status: "ready"; moves: LearnMove[] };
+// 배울 수 있는 기술 전체. 타입 칩으로 거르고, 피해 기술(위력 큰 순) 다음에 변화기.
+type MoveState = { status: "loading" } | { status: "error" } | { status: "ready"; groups: MoveTypeGroup[] };
 const moves = ref<MoveState>({ status: "loading" });
+const chosen = ref<string>("");
 fetchMoves(props.pokemon.id)
-  .then((d) => {
-    const own = d.groups.filter((g) => g.own).flatMap((g) => g.moves);
-    const damaging = own.filter((m) => m.class !== "status" && (m.power ?? 0) > 0);
-    moves.value = { status: "ready", moves: damaging.sort((a, b) => (b.power ?? 0) - (a.power ?? 0)).slice(0, 6) };
-  })
+  .then((d) => (moves.value = { status: "ready", groups: d.groups }))
   .catch(() => (moves.value = { status: "error" }));
+const groups = computed(() => (moves.value.status === "ready" ? moves.value.groups : []));
+const total = computed(() => groups.value.reduce((n, g) => n + g.moves.length, 0));
+const list = computed(() => {
+  const all = groups.value.filter((g) => !chosen.value || g.type === chosen.value).flatMap((g) => g.moves);
+  const rank = (m: LearnMove) => (m.class === "status" || !m.power ? -1 : m.power);
+  return [...all].sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name, "ko"));
+});
 const classLabel = (c: LearnMove["class"]) => (c === "physical" ? "물리" : c === "special" ? "특수" : "변화");
+const how = (mv: LearnMove) => (mv.machine ? mv.machine.toUpperCase() : mv.level ? `Lv.${mv.level}` : "");
 </script>
 
 <template>
   <dialog
     ref="el"
     :aria-label="`${pokemon.name} 정보`"
-    class="m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-zinc-50 p-0 text-zinc-900 shadow-xl backdrop:bg-black/40 sm:m-auto sm:max-w-md sm:rounded-3xl dark:bg-zinc-950 dark:text-zinc-100"
+    class="inset-x-0 m-0 mt-auto max-h-[85dvh] w-auto max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-zinc-50 p-0 text-zinc-900 shadow-xl backdrop:bg-black/40 sm:m-auto sm:w-full sm:max-w-md sm:rounded-3xl dark:bg-zinc-950 dark:text-zinc-100"
     @close="emit('close')"
     @click="onBackdrop"
   >
@@ -83,19 +88,48 @@ const classLabel = (c: LearnMove["class"]) => (c === "physical" ? "물리" : c =
         <p v-else class="text-sm text-zinc-500">분석하는 중이에요…</p>
       </section>
 
-      <section class="mt-5" aria-label="자속 기술">
-        <h3 class="mb-2 text-[13px] font-medium text-zinc-500">세게 때리는 자속 기술</h3>
+      <section class="mt-5" aria-label="배울 수 있는 기술">
+        <h3 class="mb-2 text-[13px] font-medium text-zinc-500">
+          배울 수 있는 기술<span v-if="moves.status === 'ready'" class="ml-1 tabular-nums">{{ total }}</span>
+        </h3>
         <p v-if="moves.status === 'loading'" class="text-sm text-zinc-500">불러오는 중이에요…</p>
         <p v-else-if="moves.status === 'error'" class="text-sm text-red-600 dark:text-red-400">기술을 불러오지 못했어요.</p>
-        <p v-else-if="!moves.moves.length" class="text-sm text-zinc-500">자속 공격 기술이 없어요.</p>
-        <ul v-else class="divide-y divide-zinc-100 rounded-xl bg-white ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900 dark:ring-zinc-800">
-          <li v-for="mv in moves.moves" :key="mv.id" class="flex items-center gap-2 px-3 py-2 text-sm">
-            <span class="min-w-0 flex-1 truncate font-medium">{{ mv.name }}</span>
-            <TypeBadge :type="mv.type" small />
-            <span class="w-8 text-xs text-zinc-500">{{ classLabel(mv.class) }}</span>
-            <span class="w-9 text-right text-xs tabular-nums text-zinc-500">{{ mv.power }}</span>
-          </li>
-        </ul>
+        <p v-else-if="!total" class="text-sm text-zinc-500">배울 수 있는 기술 정보가 없어요.</p>
+        <template v-else>
+          <ul class="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="기술 타입">
+            <li>
+              <button
+                type="button"
+                class="min-h-8 rounded-full px-3 text-[13px] ring-1"
+                :class="!chosen ? 'bg-(--accent) text-white ring-transparent dark:text-zinc-950' : 'bg-white text-zinc-600 ring-zinc-200 dark:bg-zinc-900 dark:text-zinc-300 dark:ring-zinc-800'"
+                :aria-pressed="!chosen"
+                @click="chosen = ''"
+              >
+                전체
+              </button>
+            </li>
+            <li v-for="g in groups" :key="g.type">
+              <button
+                type="button"
+                class="flex min-h-8 items-center rounded-full px-2.5 ring-1"
+                :class="chosen === g.type ? 'bg-zinc-200 ring-zinc-400 dark:bg-zinc-800 dark:ring-zinc-500' : 'bg-white ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800'"
+                :aria-pressed="chosen === g.type"
+                @click="chosen = chosen === g.type ? '' : g.type"
+              >
+                <TypeBadge :type="g.type" small />
+              </button>
+            </li>
+          </ul>
+          <ul class="max-h-72 divide-y divide-zinc-100 overflow-y-auto overscroll-contain rounded-xl bg-white ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900 dark:ring-zinc-800">
+            <li v-for="mv in list" :key="mv.id" class="flex items-center gap-2 px-3 py-2 text-sm">
+              <span class="min-w-0 flex-1 truncate font-medium">{{ mv.name }}</span>
+              <TypeBadge :type="mv.type" small />
+              <span class="w-8 text-xs text-zinc-500">{{ classLabel(mv.class) }}</span>
+              <span class="w-8 text-right text-xs tabular-nums text-zinc-500">{{ mv.power ?? "–" }}</span>
+              <span class="w-12 text-right text-xs tabular-nums text-zinc-400">{{ how(mv) }}</span>
+            </li>
+          </ul>
+        </template>
       </section>
 
       <div class="mt-5 grid grid-cols-3 gap-2">
