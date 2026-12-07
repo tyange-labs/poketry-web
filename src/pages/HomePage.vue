@@ -235,7 +235,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
       <m.div
         v-if="sheetOpen"
         key="dim"
-        class="fixed inset-0 z-20 bg-black/40"
+        class="fixed inset-0 z-20 bg-black/60"
         :initial="{ opacity: 0 }"
         :animate="{ opacity: 1 }"
         :exit="{ opacity: 0 }"
