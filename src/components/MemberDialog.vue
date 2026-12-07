@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { X } from "@lucide/vue";
+import { m, useDragControls } from "motion-v";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { fetchMoves, type Analysis, type LearnMove, type MoveTypeGroup, type Pokemon } from "../api";
 import { defenseOf } from "../cheat";
+import { SPRING } from "../motion";
 import { TYPES } from "../types";
 import PokeSprite from "./PokeSprite.vue";
 import TypeBadge from "./TypeBadge.vue";
@@ -10,17 +11,34 @@ import TypeBadge from "./TypeBadge.vue";
 const props = defineProps<{ pokemon: Pokemon; analysis: Analysis | null }>();
 const emit = defineEmits<{ close: []; replace: [pokemon: Pokemon]; evolution: [pokemon: Pokemon]; remove: [pokemon: Pokemon] }>();
 
-// 네이티브 <dialog>: showModal()이 포커스 가두기·Esc·뒤 화면 비활성을 맡는다.
-const el = ref<HTMLDialogElement | null>(null);
+// 포켓몬 찾기 시트와 같은 모양·움직임: 아래에서 스프링으로 올라오고, 손잡이를 끌어 내리거나 바깥을 눌러 닫는다.
+const open = ref(false);
+const drag = useDragControls();
+let closing: ReturnType<typeof setTimeout> | undefined;
+function close() {
+  if (!open.value) return;
+  open.value = false;
+  // 내려가는 움직임이 끝난 뒤 떼어 낸다.
+  closing = setTimeout(() => emit("close"), 260);
+}
+function onDragEnd(_: unknown, info: { offset: { y: number }; velocity: { y: number } }) {
+  if (info.offset.y > 140 || info.velocity.y > 500) close();
+}
+function onKey(e: KeyboardEvent) {
+  if (e.key === "Escape") close();
+}
+const closeBtn = ref<HTMLButtonElement | null>(null);
 onMounted(() => {
-  el.value?.showModal();
+  open.value = true;
   document.body.style.overflow = "hidden";
+  window.addEventListener("keydown", onKey);
+  closeBtn.value?.focus({ preventScroll: true });
 });
-onUnmounted(() => (document.body.style.overflow = ""));
-// 빈 곳(::backdrop)을 눌렀을 때만 닫는다. 안쪽을 눌러서 닫히지 않게 대상이 dialog 자신일 때만.
-const onBackdrop = (e: MouseEvent) => {
-  if (e.target === el.value) el.value?.close();
-};
+onUnmounted(() => {
+  clearTimeout(closing);
+  document.body.style.overflow = "";
+  window.removeEventListener("keydown", onKey);
+});
 
 const GROUPS = [
   { key: "weak4", label: "×4", tone: "text-red-700 dark:text-red-300" },
@@ -67,13 +85,36 @@ const how = (mv: LearnMove) => (mv.machine ? mv.machine.toUpperCase() : mv.level
 </script>
 
 <template>
-  <dialog
-    ref="el"
+  <m.div
+    class="fixed inset-0 z-20 bg-black/60"
+    :initial="{ opacity: 0 }"
+    :animate="{ opacity: open ? 1 : 0 }"
+    :transition="{ duration: 0.25 }"
+    @click="close"
+  />
+  <m.aside
+    role="dialog"
+    aria-modal="true"
     :aria-label="`${pokemon.name} 정보`"
-    class="inset-x-0 m-0 mt-auto h-[min(85dvh,44rem)] w-auto max-w-none flex-col overflow-hidden rounded-t-3xl open:flex bg-zinc-50 p-0 text-zinc-900 shadow-2xl ring-1 ring-zinc-200 backdrop:bg-black/70 backdrop:backdrop-blur-[2px] dark:ring-zinc-700 sm:m-auto sm:w-full sm:max-w-md sm:rounded-3xl dark:bg-zinc-950 dark:text-zinc-100"
-    @close="emit('close')"
-    @click="onBackdrop"
+    class="fixed inset-x-0 top-24 bottom-0 z-30 mx-auto flex max-w-lg flex-col rounded-t-2xl bg-zinc-50 text-zinc-900 shadow-2xl dark:bg-zinc-950 dark:text-zinc-100"
+    :initial="{ y: '100%' }"
+    :animate="{ y: open ? 0 : '100%' }"
+    :transition="SPRING.sheet"
+    drag="y"
+    :drag-controls="drag"
+    :drag-listener="false"
+    :drag-constraints="{ top: 0, bottom: 0 }"
+    :drag-elastic="{ top: 0, bottom: 0.7 }"
+    :on-drag-end="onDragEnd"
   >
+    <div class="flex shrink-0 touch-none flex-col" @pointerdown="drag.start($event)">
+      <i class="mx-auto mt-1.5 h-1.25 w-9 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+      <div class="flex min-h-11 items-center justify-between px-2">
+        <span class="w-16" />
+        <span class="font-semibold">포켓몬 정보</span>
+        <button ref="closeBtn" type="button" class="min-h-11 w-16 text-[17px] text-(--accent)" @pointerdown.stop @click="close">닫기</button>
+      </div>
+    </div>
     <div class="flex min-h-0 flex-1 flex-col">
       <div class="flex shrink-0 items-start gap-3 px-4 pt-4">
         <span class="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-white ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">
@@ -84,11 +125,6 @@ const how = (mv: LearnMove) => (mv.machine ? mv.machine.toUpperCase() : mv.level
           <p class="mt-1 flex flex-wrap gap-x-3"><TypeBadge v-for="t in pokemon.types" :key="t" :type="t" /></p>
           <p class="mt-1 text-xs text-zinc-500 tabular-nums">도감 번호 {{ pokemon.species_id }} · 포획률 {{ pokemon.capture_rate }}</p>
         </div>
-        <form method="dialog">
-          <button type="submit" class="flex size-9 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800" aria-label="닫기">
-            <X :size="20" aria-hidden="true" />
-          </button>
-        </form>
       </div>
 
       <div class="mt-4 flex shrink-0 gap-1 border-b border-zinc-200 px-4 dark:border-zinc-800" role="tablist" aria-label="정보 구분">
@@ -169,5 +205,5 @@ const how = (mv: LearnMove) => (mv.machine ? mv.machine.toUpperCase() : mv.level
         <button type="button" class="min-h-11 rounded-xl bg-white text-[14px] font-medium text-red-600 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:text-red-400 dark:ring-zinc-800" @click="emit('remove', pokemon)">엔트리에서 빼기</button>
       </div>
     </div>
-  </dialog>
+  </m.aside>
 </template>
