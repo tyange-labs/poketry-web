@@ -81,7 +81,6 @@ const classLabel = (c: LearnMove["class"]) => (c === "physical" ? "물리" : c =
           </li>
         </ul>
         <p v-else class="text-sm text-zinc-500">분석하는 중이에요…</p>
-        <p v-if="defense" class="mt-1.5 px-1 text-xs text-zinc-400">여기에 없는 타입은 보통(1배)으로 받아요.</p>
       </section>
 
       <section class="mt-5" aria-label="자속 기술">
