@@ -15,6 +15,7 @@ import TypeOffenseList from "../components/TypeOffenseList.vue";
 import PokemonPicker from "../components/PokemonPicker.vue";
 import SlotPlanView from "../components/SlotPlanView.vue";
 import TeamGrid from "../components/TeamGrid.vue";
+import MemberDialog from "../components/MemberDialog.vue";
 import { CROSSFADE, SPRING } from "../motion";
 
 const {
@@ -67,6 +68,8 @@ async function copyPrompt() {
 const sheetOpen = ref(false);
 // 엔트리의 포켓몬을 눌러 바꾸는 중이면 그 포켓몬. 고르면 그 자리에서 교체된다.
 const replacing = ref<Pokemon | null>(null);
+// 엔트리의 포켓몬을 눌러 자세히 보는 중이면 그 포켓몬(<dialog>).
+const infoOf = ref<Pokemon | null>(null);
 watch(sheetOpen, (o) => {
   if (!o) replacing.value = null;
 });
@@ -78,6 +81,18 @@ function openPicker() {
 function startReplace(p: Pokemon) {
   replacing.value = p;
   sheetOpen.value = true;
+}
+function replaceFromInfo(p: Pokemon) {
+  infoOf.value = null;
+  startReplace(p);
+}
+function evolutionFromInfo(p: Pokemon) {
+  infoOf.value = null;
+  shown.value = p;
+}
+function removeFromInfo(p: Pokemon) {
+  infoOf.value = null;
+  remove(p.id);
 }
 function pickFromSheet(id: number, origin?: AddOrigin) {
   const target = replacing.value;
@@ -152,7 +167,7 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
         </Reveal>
       </section>
       <template v-else>
-        <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @select="startReplace" @add="openPicker" :save-label="saveLabel" :save-disabled="!!same(teamIds)" @save="saveTeam" />
+        <TeamGrid :team="team" :changed-id="changedId" :pending="pending" :landed="landed" @remove="remove" @info="infoOf = $event" @add="openPicker" :save-label="saveLabel" :save-disabled="!!same(teamIds)" @save="saveTeam" />
 
         <Reveal v-if="baselineIds && baselineTeam.length" :index="1">
           <BaselineBar
@@ -255,6 +270,15 @@ watch(sheetOpen, (open) => (document.body.style.overflow = open ? "hidden" : "")
       </div>
     </m.aside>
   </main>
+  <MemberDialog
+    v-if="infoOf"
+    :pokemon="infoOf"
+    :analysis="shownAnalysis"
+    @close="infoOf = null"
+    @replace="replaceFromInfo"
+    @evolution="evolutionFromInfo"
+    @remove="removeFromInfo"
+  />
   <!-- 바 없이 떠 있는 유리 알약. 뒤의 내용이 비쳐 보이고 바닥에서 살짝 띄운다. -->
   <div v-if="ready && teamIds.length" class="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center pb-[max(1.25rem,env(safe-area-inset-bottom))]">
     <m.button
