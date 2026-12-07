@@ -107,8 +107,8 @@ const how = (mv: LearnMove) => (mv.machine ? mv.machine.toUpperCase() : mv.level
           {{ t.label }}<span v-if="t.key === 'moves' && moves.status === 'ready'" class="ml-1 text-xs tabular-nums">{{ total }}</span>
         </button>
       </div>
-      <div id="panel" role="tabpanel" :aria-labelledby="`tab-${tab}`" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
-        <template v-if="tab === 'defense'">
+      <div id="panel" role="tabpanel" :aria-labelledby="`tab-${tab}`" class="flex min-h-0 flex-1 flex-col">
+        <div v-if="tab === 'defense'" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
       <section aria-label="받는 피해">
           <ul v-if="defense" class="divide-y divide-zinc-100 rounded-xl bg-white ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900 dark:ring-zinc-800">
             <li v-for="g in defense" :key="g.key" class="flex gap-3 px-3 py-2.5">
@@ -118,14 +118,14 @@ const how = (mv: LearnMove) => (mv.machine ? mv.machine.toUpperCase() : mv.level
           </ul>
           <p v-else class="text-sm text-zinc-500">분석하는 중이에요…</p>
         </section>
-        </template>
-        <template v-else>
-      <section aria-label="배울 수 있는 기술">
-          <p v-if="moves.status === 'loading'" class="text-sm text-zinc-500">불러오는 중이에요…</p>
-          <p v-else-if="moves.status === 'error'" class="text-sm text-red-600 dark:text-red-400">기술을 불러오지 못했어요.</p>
-          <p v-else-if="!total" class="text-sm text-zinc-500">배울 수 있는 기술 정보가 없어요.</p>
+        </div>
+        <div v-else class="flex min-h-0 flex-1 flex-col">
+      <section aria-label="배울 수 있는 기술" class="flex min-h-0 flex-1 flex-col">
+          <p v-if="moves.status === 'loading'" class="px-4 py-4 text-sm text-zinc-500">불러오는 중이에요…</p>
+          <p v-else-if="moves.status === 'error'" class="px-4 py-4 text-sm text-red-600 dark:text-red-400">기술을 불러오지 못했어요.</p>
+          <p v-else-if="!total" class="px-4 py-4 text-sm text-zinc-500">배울 수 있는 기술 정보가 없어요.</p>
           <template v-else>
-            <ul class="sticky top-0 z-10 -mx-4 mb-2 flex flex-wrap gap-1.5 bg-zinc-50 px-4 pb-2 dark:bg-zinc-950" role="group" aria-label="기술 타입">
+            <ul class="flex shrink-0 gap-1.5 overflow-x-auto px-4 py-3 [scrollbar-width:none] [&>li]:shrink-0" role="group" aria-label="기술 타입">
               <li>
                 <button
                   type="button"
@@ -149,7 +149,7 @@ const how = (mv: LearnMove) => (mv.machine ? mv.machine.toUpperCase() : mv.level
                 </button>
               </li>
             </ul>
-            <ul class="divide-y divide-zinc-100 rounded-xl bg-white ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900 dark:ring-zinc-800">
+            <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4"><ul class="divide-y divide-zinc-100 rounded-xl bg-white ring-1 ring-zinc-200 dark:divide-zinc-800 dark:bg-zinc-900 dark:ring-zinc-800">
               <li v-for="mv in list" :key="mv.id" class="flex items-center gap-2 px-3 py-2 text-sm">
                 <span class="min-w-0 flex-1 truncate font-medium">{{ mv.name }}</span>
                 <TypeBadge :type="mv.type" small />
@@ -157,10 +157,10 @@ const how = (mv: LearnMove) => (mv.machine ? mv.machine.toUpperCase() : mv.level
                 <span class="w-8 text-right text-xs tabular-nums text-zinc-500">{{ mv.power ?? "–" }}</span>
                 <span class="w-12 text-right text-xs tabular-nums text-zinc-400">{{ how(mv) }}</span>
               </li>
-            </ul>
+            </ul></div>
           </template>
         </section>
-        </template>
+        </div>
       </div>
 
       <div class="grid shrink-0 grid-cols-3 gap-2 border-t border-zinc-200 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-zinc-800">
